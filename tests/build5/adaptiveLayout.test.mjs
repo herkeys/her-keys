@@ -328,6 +328,25 @@ describe('BUILD 5 AdaptiveSplit: a window change never remounts content or loses
     assert.equal(flatten(secondary).width, computeAdaptiveLayout('ios', WINDOWS.iPad13Landscape).secondaryPaneWidth);
   });
 
+  test('an expanded window with a constrained form sheet stacks panes and preserves drafts as it resizes', async () => {
+    asWindow('ios', WINDOWS.iPad13Landscape);
+    mounts.count = 0;
+    const r = await render(tree('secondaryFirst'));
+    await type(r, 'primary', 'unsaved task');
+    const split = r.root.findAll((n) => n.type === 'View' && n.props.testID === 'adaptive-split')[0];
+
+    function hasRow() {
+      return r.root.findAll((n) => n.props.testID === 'adaptive-split-panes-row').length > 0;
+    }
+    await TestRenderer.act(async () => split.props.onLayout({ nativeEvent: { layout: { width: 540 } } }));
+    assert.equal(hasRow(), false);
+    assert.deepEqual(texts(r), ['lead:', 'secondary:', 'primary:unsaved task']);
+    await TestRenderer.act(async () => split.props.onLayout({ nativeEvent: { layout: { width: 900 } } }));
+    assert.equal(hasRow(), true);
+    assert.deepEqual(texts(r), ['lead:', 'primary:unsaved task', 'secondary:']);
+    assert.equal(mounts.count, 3);
+  });
+
   test('compact windows add no styles at all to the panes (the single column renders as before)', async () => {
     asWindow('ios', WINDOWS.iPhone17);
     const r = await render(tree('primaryFirst'));
@@ -353,6 +372,11 @@ describe('BUILD 5 Screen workspace width', () => {
     const plain = await render(<Screen><AppText>Body</AppText></Screen>);
     const max = (r) => StyleSheet.flatten(r.root.findAll((n) => n.type === 'ScrollView')[0].props.contentContainerStyle).maxWidth;
     assert.equal(max(wide), WORKSPACE_MAX_WIDTH);
+    const viewport = wide.root.findAll((n) => n.type === 'ScrollView')[0];
+    await TestRenderer.act(async () => viewport.props.onLayout({ nativeEvent: { layout: { width: 760 } } }));
+    assert.equal(max(wide), READABLE_WIDTH, 'a narrow modal inside an expanded window stays readable');
+    await TestRenderer.act(async () => viewport.props.onLayout({ nativeEvent: { layout: { width: 940 } } }));
+    assert.equal(max(wide), WORKSPACE_MAX_WIDTH, 'the cap expands after the containing viewport grows');
     assert.equal(max(plain), READABLE_WIDTH);
     asWindow('ios', WINDOWS.iPad13Portrait);
     assert.equal(max(await render(<Screen workspace><AppText>Body</AppText></Screen>)), READABLE_WIDTH, 'sidebar but one pane: readable');

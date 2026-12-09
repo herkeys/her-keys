@@ -137,6 +137,12 @@ export interface AdaptiveLayout {
   sheetPresentation: 'bottom' | 'dialog';
 }
 
+/** Fits the panes to a measured content width, after margins and safe areas. */
+export function secondaryWidthForContent(width: number, fontScale: number): number {
+  const secondary = Math.round(Math.min(SECONDARY_PANE_MAX_WIDTH, Math.max(SECONDARY_PANE_MIN_WIDTH, width * 0.36)));
+  return width - PANE_GAP - secondary >= PRIMARY_PANE_MIN_WIDTH * textScaleDivisor(fontScale) ? secondary : 0;
+}
+
 export function computeAdaptiveLayout(platform: string, metrics: WindowMetrics): AdaptiveLayout {
   const insets = normalizedInsets(metrics.insets);
   const width = Math.max(0, finite(metrics.width));
@@ -153,12 +159,8 @@ export function computeAdaptiveLayout(platform: string, metrics: WindowMetrics):
   const available = navigation === 'sidebar' ? width - sidebarWidth - insets.right : usable;
   const contentWidth = Math.max(0, Math.min(WORKSPACE_MAX_WIDTH, available - 2 * SCREEN_MARGIN));
 
-  const divisor = textScaleDivisor(fontScale);
-  const secondaryPaneWidth = Math.round(Math.min(SECONDARY_PANE_MAX_WIDTH, Math.max(SECONDARY_PANE_MIN_WIDTH, contentWidth * 0.36)));
-  const primaryWidth = contentWidth - PANE_GAP - secondaryPaneWidth;
-  // Two panes need room for a primary pane that still reads well at the user's text size; otherwise the same content stays
-  // one readable column (with the sidebar still showing).
-  const twoPane = sizeClass === 'expanded' && primaryWidth >= PRIMARY_PANE_MIN_WIDTH * divisor;
+  const secondaryPaneWidth = sizeClass === 'expanded' ? secondaryWidthForContent(contentWidth, fontScale) : 0;
+  const twoPane = secondaryPaneWidth > 0;
 
   return {
     sizeClass,
@@ -173,7 +175,7 @@ export function computeAdaptiveLayout(platform: string, metrics: WindowMetrics):
     sidebarWidth,
     contentWidth,
     twoPane,
-    secondaryPaneWidth: twoPane ? secondaryPaneWidth : 0,
+    secondaryPaneWidth,
     contentMaxWidth: twoPane ? WORKSPACE_MAX_WIDTH : READABLE_WIDTH,
     // Compact windows are narrower than the measure anyway, so they add nothing (and render exactly as before Build 5).
     bodyColumnMaxWidth: sizeClass === 'compact' ? null : READABLE_WIDTH,
