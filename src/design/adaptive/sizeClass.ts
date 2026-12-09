@@ -59,6 +59,19 @@ export const SCREEN_MARGIN = 20;
 /** The readable measure (mirrors `sizing.contentWidth`). */
 export const READABLE_WIDTH = 680;
 
+/**
+ * The usable window height (height minus the top and bottom safe-area insets) a centered dialog sheet needs. The tallest sheet
+ * body in the app is a 600pt scrolling form (Life Admin record detail, OCR review), plus the dialog card's 20pt top and bottom
+ * padding, plus the dialog backdrop's 24pt top and bottom margin: 688pt, rounded up to 700. A dialog is CENTERED, so on a shorter
+ * window it would overflow both edges and push its own Save/Cancel row (and the bottom of its scroll area) off-screen where it can
+ * never be scrolled back. Below this height an expanded window keeps the bottom sheet, which is what every compact phone (an iPhone
+ * SE is 667pt tall) already gets. `tests/build5/adaptiveLayout.test.mjs` locks every sheet body to fit under this budget.
+ */
+export const DIALOG_MIN_USABLE_HEIGHT = 700;
+
+/** The tallest fixed scrolling sheet body the dialog budget above allows for. */
+export const SHEET_BODY_MAX_HEIGHT = 600;
+
 /** Dynamic Type stops shrinking the effective width past 2x: at accessibility sizes the layout is compact, which is the point. */
 const MAX_TEXT_DIVISOR = 2;
 
@@ -164,7 +177,9 @@ export function computeAdaptiveLayout(platform: string, metrics: WindowMetrics):
     contentMaxWidth: twoPane ? WORKSPACE_MAX_WIDTH : READABLE_WIDTH,
     // Compact windows are narrower than the measure anyway, so they add nothing (and render exactly as before Build 5).
     bodyColumnMaxWidth: sizeClass === 'compact' ? null : READABLE_WIDTH,
-    sheetPresentation: sizeClass === 'expanded' ? 'dialog' : 'bottom',
+    // A centered dialog only where the window is tall enough to hold the tallest sheet (`DIALOG_MIN_USABLE_HEIGHT`): a wide but
+    // short window (an iPhone Duo inner display in landscape, a short Stage Manager window) keeps the bottom sheet.
+    sheetPresentation: sizeClass === 'expanded' && height - insets.top - insets.bottom >= DIALOG_MIN_USABLE_HEIGHT ? 'dialog' : 'bottom',
   };
 }
 
