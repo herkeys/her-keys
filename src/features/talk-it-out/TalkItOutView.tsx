@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { AppText, Button, ConfidenceBadge, InlineNotice, Overline, WhyThis } from '../../design/components';
 import { radius, sizing, spacing, type as typeScale } from '../../design/tokens';
@@ -43,8 +43,8 @@ export function TalkItOutView({ showHeader = false }: { showHeader?: boolean }) 
     setDraft('');
   }, [householdRevision]);
   const [reportedMessage, setReportedMessage] = useState<string | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
-  const frameRef = useRef<View>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const frameRef = useRef<ComponentRef<typeof View>>(null);
   const [screenTop, setScreenTop] = useState(0);
 
   async function handleSend() {

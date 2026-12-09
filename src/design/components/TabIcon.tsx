@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View, type ColorValue } from 'react-native';
+import { Animated, Easing, StyleSheet, View, type ColorValue, type OpaqueColorValue } from 'react-native';
 import { motionDuration, useReduceMotion } from '../motion';
 import { radius } from '../tokens';
 import { createThemedStyles } from '../theme';
@@ -54,7 +54,7 @@ export function TabIcon({ spec, color, size, focused }: TabIconProps) {
         ],
       }}
     >
-      <Ionicons name={focused ? spec.filled : spec.outline} color={color} size={size} />
+      <Ionicons name={focused ? spec.filled : spec.outline} color={color as string | OpaqueColorValue} size={size} />
     </Animated.View>
     </View>
   );
