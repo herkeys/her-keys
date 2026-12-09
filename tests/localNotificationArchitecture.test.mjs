@@ -57,10 +57,10 @@ describe('local notification architecture boundary', () => {
   test('the native module is nevertheless a locked application dependency', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
     const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
-    // The SDK-57 line, kept in step with what `expo install --check` expects; the lock must agree with package.json.
-    assert.match(pkg.dependencies['expo-notifications'], /^~57\.0\.\d+$/);
+    // The SDK-58 notifications 58.1 line, kept in step with what `expo install --check` expects; the lock must agree with package.json.
+    assert.match(pkg.dependencies['expo-notifications'], /^~58\.1\.\d+$/);
     assert.equal(lock.packages[''].dependencies['expo-notifications'], pkg.dependencies['expo-notifications']);
-    assert.match(lock.packages['node_modules/expo-notifications'].version, /^57\.0\.\d+$/);
+    assert.match(lock.packages['node_modules/expo-notifications'].version, /^58\.1\.\d+$/);
   });
 
   test('there is no remote push backend, dependency or scheduling path: reminders are device-local DATE triggers only', () => {

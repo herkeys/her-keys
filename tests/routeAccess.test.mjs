@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import { initialOnboarding, recordOnboardingStep, toggleOnboardingOption } from '../src/domain/onboarding.ts';
 import { INITIAL_ACCOUNT_STATE } from '../src/domain/account/authState.ts';
-import { canOpenScreen, isRoutingSettled, ROOT_SCREEN_GUARDS, rootScreenForPath } from '../src/domain/routeAccess.ts';
+import { canOpenScreen, isRoutingSettled, ROOT_SCREEN_GUARDS, rootGuardFallback, rootScreenForPath } from '../src/domain/routeAccess.ts';
 import { demoState, onboardedState } from './support/fixtures.mjs';
 import { HELD_ACCOUNT } from './support/store.mjs';
 
@@ -241,16 +241,36 @@ describe('Route access', () => {
     const layout = readFileSync('app/_layout.tsx', 'utf8');
     const escape = (text) => text.replace(/[()]/g, '\\$&');
     for (const screen of SCREENS) {
-      assert.match(layout, new RegExp(`guard=\\{allow\\('${escape(screen)}'\\)\\}>\\s*<Stack\\.Screen name="${escape(screen)}"`), screen);
+      assert.match(layout, new RegExp(`guard=\\{allow\\('${escape(screen)}'\\)\\} redirectTo=\\{fallback\\}>\\s*<Stack\\.Screen name="${escape(screen)}"`), screen);
     }
     assert.equal((layout.match(/<Stack\.Screen /g) ?? []).length, SCREENS.length, 'no unguarded root screens');
   });
 
-  test('the root stack never names a guarded screen as its fixed initial route', () => {
-    // A fixed initialRouteName breaks every launch where that screen's guard is closed.
+  test('a rejected URL falls back to a screen allowed for the current account', () => {
+    for (const account of Object.values(WITHOUT_AN_ACCOUNT)) {
+      assert.equal(rootGuardFallback(access(finished, { account })), '/');
+    }
+
+    const cases = [
+      [access(unfinished), '/'],
+      [access(finished), '/today'],
+      [access(finished, { account: degraded }), '/today'],
+      [access(finished, { account: quarantined, internalTools: true }), '/account-conflict'],
+      [access(finished, { accountSettled: false }), undefined],
+      [access(finished, { status: 'hydrating' }), undefined],
+      [access(null), undefined],
+    ];
+    for (const [input, expected] of cases) {
+      const actual = rootGuardFallback(input);
+      assert.equal(actual, expected);
+      if (actual !== undefined) assert.equal(opens(actual, input), true);
+    }
+  });
+
+  test('SDK 58 starts from the URL and rejects guarded routes through the account fallback', () => {
     const layout = readFileSync('app/_layout.tsx', 'utf8');
-    assert.doesNotMatch(layout, /initialRouteName="/);
-    assert.match(layout, /initialRouteName=\{allow\('index'\) \? 'index' : undefined\}/);
+    assert.doesNotMatch(layout, /initialRouteName|unstable_settings/);
+    assert.match(layout, /const fallback = rootGuardFallback\(access\);/);
   });
 
   test('ONE ROUTING AUTHORITY: no navigator mounts before the account settles, and the screens add no auth redirects of their own', () => {

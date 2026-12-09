@@ -8,7 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppearanceProvider, useTheme } from '../src/design/theme';
 import { SystemChrome, ThemedNavigation } from '../src/design/theme/SystemChrome';
 import { appearanceStorage } from '../src/platform/appearanceStorage';
-import { canOpenScreen, isSettled, type RootScreen } from '../src/domain/routeAccess';
+import { canOpenScreen, isSettled, rootGuardFallback, type RootScreen } from '../src/domain/routeAccess';
 import { activeAccountId } from '../src/domain/account/authState';
 import { PremiumCheckoutAfterConsent } from '../src/monetization/PremiumCheckoutAfterConsent';
 import { WelcomeAuthSettling } from '../src/features/account/WelcomeAuthFlow';
@@ -148,6 +148,7 @@ function RootNavigator() {
     accountSettled: account.settled,
   };
   const allow = (screen: RootScreen) => canOpenScreen(screen, access);
+  const fallback = rootGuardFallback(access);
 
   const guardedNavigator = (
     <OnboardingProvider>
@@ -155,56 +156,54 @@ function RootNavigator() {
         <OneMoveProvider>
           <TalkItOutProvider>
             <Stack
-              // The entry anchors the stack only while it can be opened; otherwise the first allowed screen leads.
-              initialRouteName={allow('index') ? 'index' : undefined}
               screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
             >
-              <Stack.Protected guard={allow('index')}>
+              <Stack.Protected guard={allow('index')} redirectTo={fallback}>
                 <Stack.Screen name="index" />
               </Stack.Protected>
-              <Stack.Protected guard={allow('onboarding/goals')}>
+              <Stack.Protected guard={allow('onboarding/goals')} redirectTo={fallback}>
                 <Stack.Screen name="onboarding/goals" />
               </Stack.Protected>
-              <Stack.Protected guard={allow('onboarding/strengths')}>
+              <Stack.Protected guard={allow('onboarding/strengths')} redirectTo={fallback}>
                 <Stack.Screen name="onboarding/strengths" />
               </Stack.Protected>
-              <Stack.Protected guard={allow('onboarding/struggles')}>
+              <Stack.Protected guard={allow('onboarding/struggles')} redirectTo={fallback}>
                 <Stack.Screen name="onboarding/struggles" />
               </Stack.Protected>
-              <Stack.Protected guard={allow('onboarding/talk-it-out')}>
+              <Stack.Protected guard={allow('onboarding/talk-it-out')} redirectTo={fallback}>
                 <Stack.Screen name="onboarding/talk-it-out" />
               </Stack.Protected>
-              <Stack.Protected guard={allow('onboarding/profile')}>
+              <Stack.Protected guard={allow('onboarding/profile')} redirectTo={fallback}>
                 <Stack.Screen name="onboarding/profile" />
               </Stack.Protected>
-              <Stack.Protected guard={allow('onboarding/plus')}>
+              <Stack.Protected guard={allow('onboarding/plus')} redirectTo={fallback}>
                 <Stack.Screen name="onboarding/plus" />
               </Stack.Protected>
-              <Stack.Protected guard={allow('(app)')}>
+              <Stack.Protected guard={allow('(app)')} redirectTo={fallback}>
                 <Stack.Screen name="(app)" />
               </Stack.Protected>
-              <Stack.Protected guard={allow('talk-it-out')}>
+              <Stack.Protected guard={allow('talk-it-out')} redirectTo={fallback}>
                 <Stack.Screen name="talk-it-out" options={{ presentation: 'modal', headerShown: true, title: 'Talk It Out' }} />
               </Stack.Protected>
-              <Stack.Protected guard={allow('event-editor')}>
+              <Stack.Protected guard={allow('event-editor')} redirectTo={fallback}>
                 <Stack.Screen name="event-editor" options={{ presentation: 'modal', headerShown: true, title: 'Event' }} />
               </Stack.Protected>
-              <Stack.Protected guard={allow('task-editor')}>
+              <Stack.Protected guard={allow('task-editor')} redirectTo={fallback}>
                 <Stack.Screen name="task-editor" options={{ presentation: 'modal', headerShown: true, title: 'Task' }} />
               </Stack.Protected>
-              <Stack.Protected guard={allow('opportunity-editor')}>
+              <Stack.Protected guard={allow('opportunity-editor')} redirectTo={fallback}>
                 <Stack.Screen name="opportunity-editor" options={{ presentation: 'modal', headerShown: true, title: 'Opportunity' }} />
               </Stack.Protected>
-              <Stack.Protected guard={allow('dev-tools')}>
+              <Stack.Protected guard={allow('dev-tools')} redirectTo={fallback}>
                 <Stack.Screen name="dev-tools" options={{ headerShown: true, title: 'Internal tools' }} />
               </Stack.Protected>
-              <Stack.Protected guard={allow('gallery')}>
+              <Stack.Protected guard={allow('gallery')} redirectTo={fallback}>
                 <Stack.Screen name="gallery" options={{ headerShown: true, title: 'Design gallery' }} />
               </Stack.Protected>
-              <Stack.Protected guard={allow('sign-in')}>
+              <Stack.Protected guard={allow('sign-in')} redirectTo={fallback}>
                 <Stack.Screen name="sign-in" options={{ presentation: 'modal', headerShown: true, title: 'Your account' }} />
               </Stack.Protected>
-              <Stack.Protected guard={allow('account-conflict')}>
+              <Stack.Protected guard={allow('account-conflict')} redirectTo={fallback}>
                 <Stack.Screen name="account-conflict" />
               </Stack.Protected>
             </Stack>

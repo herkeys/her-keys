@@ -66,10 +66,10 @@ describe('adaptive appearance (HK-FE-UI-02-DM supersedes the light-only policy I
     assert.notEqual(appJson.android.userInterfaceStyle, 'light');
   });
 
-  test('Android user-interface-style needs expo-system-ui: it is installed at the Expo-resolved SDK 57 version', () => {
+  test('Android user-interface-style needs expo-system-ui: it is installed at the Expo-resolved SDK 58 version', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-    assert.match(pkg.dependencies['expo-system-ui'] ?? '', /^~57\./);
-    assert.ok(JSON.parse(readFileSync('node_modules/expo-system-ui/package.json', 'utf8')).version.startsWith('57.'));
+    assert.match(pkg.dependencies['expo-system-ui'] ?? '', /^~58\./);
+    assert.ok(JSON.parse(readFileSync('node_modules/expo-system-ui/package.json', 'utf8')).version.startsWith('58.'));
   });
 
   test('the expo-system-ui config plugin is registered and, run for real, writes Android "automatic" and an iOS root background', () => {

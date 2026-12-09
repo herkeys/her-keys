@@ -150,7 +150,7 @@ describe('foreground only, no tracking', () => {
     for (const banned of ['expo-task-manager', 'expo-background-fetch', 'expo-background-task', 'react-native-geolocation-service', '@react-native-community/geolocation', 'react-native-background-geolocation', 'react-native-maps', 'expo-maps']) {
       assert.ok(!dependencies.includes(banned), `${banned} must not be a dependency`);
     }
-    assert.match(pkg.dependencies['expo-location'], /^~57\./, 'expo-location stays on the SDK 57 line');
+    assert.match(pkg.dependencies['expo-location'], /^~58\./, 'expo-location stays on the SDK 58 line');
   });
 
   test('no new network provider was introduced for location or weather', () => {

@@ -118,6 +118,18 @@ export function canOpenScreen(screen: RootScreen, input: RouteAccessInput): bool
   return !complete && onboardingStepAccess(input.onboarding)[guard.onboardingStep];
 }
 
+/**
+ * SDK 58 builds the launch stack from the URL. A guarded destination that
+ * cannot open replaces itself with the entry appropriate to this account.
+ * Use the same access table that protects the navigator's screens.
+ */
+export function rootGuardFallback(input: RouteAccessInput): '/' | '/today' | '/account-conflict' | undefined {
+  if (canOpenScreen('index', input)) return '/';
+  if (canOpenScreen('(app)', input)) return '/today';
+  if (canOpenScreen('account-conflict', input)) return '/account-conflict';
+  return undefined;
+}
+
 const APP_TAB_ROUTES = new Set(['today', 'life', 'calendar', 'systems', 'ai']);
 
 /**
