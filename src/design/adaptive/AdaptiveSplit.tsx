@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useAdaptiveLayout } from './useAdaptiveLayout';
-import { PANE_GAP } from './sizeClass';
+import { PANE_GAP, secondaryWidthForContent } from './sizeClass';
 
 export interface AdaptiveSplitProps {
   /** Full width above the panes in every layout (a screen's title, its primary entry control). */
@@ -10,6 +10,8 @@ export interface AdaptiveSplitProps {
   primary: ReactNode;
   /** Restrained supporting information. Beside the primary pane when there is room; stacked otherwise. */
   secondary?: ReactNode;
+  /** Extra supporting content shown only when the panes are beside one another. */
+  expandedSecondary?: ReactNode;
   /**
    * Where the secondary content sits in the single-column (stacked) layout. Screens pick the order they ALREADY had, so a
    * compact window renders the same sequence it did before Build 5.
@@ -25,10 +27,15 @@ export interface AdaptiveSplitProps {
  * the keyed order — React moves keyed children without unmounting them. So draft text, open disclosures, in-flight work,
  * an OAuth handoff or a purchase sheet inside either pane survive rotation, Split View resizing and fold/unfold.
  */
-export function AdaptiveSplit({ lead, primary, secondary, stackedOrder = 'primaryFirst' }: AdaptiveSplitProps) {
+export function AdaptiveSplit({ lead, primary, secondary, expandedSecondary, stackedOrder = 'primaryFirst' }: AdaptiveSplitProps) {
   const layout = useAdaptiveLayout();
   const hasSecondary = secondary !== undefined && secondary !== null && secondary !== false;
-  const twoPane = layout.twoPane && hasSecondary;
+  const [width, setWidth] = useState<number | null>(null);
+  const secondaryWidth = layout.sizeClass === 'expanded'
+    ? secondaryWidthForContent(Math.min(layout.contentWidth, width ?? layout.contentWidth), layout.fontScale)
+    : 0;
+  const twoPane = secondaryWidth > 0 && hasSecondary;
+  const onLayout = ({ nativeEvent }: LayoutChangeEvent) => setWidth(nativeEvent.layout.width);
 
   const primaryPane = (
     <View key="primary" testID="adaptive-split-primary" style={twoPane ? styles.primaryPane : null}>
@@ -36,14 +43,15 @@ export function AdaptiveSplit({ lead, primary, secondary, stackedOrder = 'primar
     </View>
   );
   const secondaryPane = hasSecondary ? (
-    <View key="secondary" testID="adaptive-split-secondary" style={twoPane ? [styles.secondaryPane, { width: layout.secondaryPaneWidth }] : null}>
+    <View key="secondary" testID="adaptive-split-secondary" style={twoPane ? [styles.secondaryPane, { width: secondaryWidth }] : null}>
       {secondary}
+      {twoPane ? expandedSecondary : null}
     </View>
   ) : null;
   const panes = twoPane || stackedOrder === 'primaryFirst' ? [primaryPane, secondaryPane] : [secondaryPane, primaryPane];
 
   return (
-    <View testID="adaptive-split" style={styles.root}>
+    <View testID="adaptive-split" style={styles.root} onLayout={layout.sizeClass === 'expanded' ? onLayout : undefined}>
       <View key="lead" testID="adaptive-split-lead">
         {lead}
       </View>

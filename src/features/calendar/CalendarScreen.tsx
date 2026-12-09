@@ -3,6 +3,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Button, Screen, Tag } from '../../design/components';
 import { spacing } from '../../design/tokens';
+import { useAnnounceOnIOS } from '../../design/announce';
 import { AdaptiveSplit, useAdaptiveLayout } from '../../design/adaptive';
 import { isCoparentingHandoff } from '../../domain/handoffs';
 import { undoableMove } from '../../domain/dailyLoadDecisions';
@@ -65,6 +66,11 @@ function ReadyCalendar({ state, today, degraded }: { state: AppState; today: str
   const [preview, setPreview] = useState<ActionPreview | null>(null);
   const [notice, setNotice] = useState<PreviewNotice>(null);
   const [busy, setBusy] = useState(false);
+  useAnnounceOnIOS(
+    notice === 'out_of_date' ? COPY.previewStale
+      : notice === 'updated' ? COPY.previewUpdated
+        : preview === null ? null : COPY.previewBanner
+  );
   // A second tap in the same frame would otherwise commit twice before `busy` renders.
   const inFlight = useRef(false);
 
@@ -184,12 +190,11 @@ function ReadyCalendar({ state, today, degraded }: { state: AppState; today: str
               />
             ) : null}
             {preview === null && notice === 'out_of_date' ? <PreviewGone /> : null}
-            {contextWeek !== null ? (
-              // Two panes only: the week around the selected day, as context. Choosing a day selects it and stays in Day view.
-              <WeekOverview week={contextWeek} today={today} onSelectDay={(date) => dispatch({ type: 'select', date })} />
-            ) : null}
           </>
         }
+        expandedSecondary={contextWeek !== null ? (
+          <WeekOverview week={contextWeek} today={today} onSelectDay={(date) => dispatch({ type: 'select', date })} />
+        ) : null}
         primary={
           <>
             {weekView !== null ? (

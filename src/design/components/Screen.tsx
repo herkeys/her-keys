@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sizing, spacing } from '../tokens';
 import { createThemedStyles } from '../theme';
 import { readableColumnFor } from '../readableColumn';
 import { tabChromeClearance, useAdaptiveLayout } from '../adaptive';
+import { secondaryWidthForContent, WORKSPACE_MAX_WIDTH } from '../adaptive/sizeClass';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -38,12 +39,17 @@ export function Screen({ children, scroll = true, bottomClearance, workspace = f
   // Wider than compact (iOS): the non-scrolling body gets the same readable-width cap the scroll content already has. `null` on
   // compact windows and on Android, where nothing is added to the style array.
   const column = readableColumnFor(layout);
-  const wide = workspace && layout.twoPane;
+  const [viewportWidth, setViewportWidth] = useState<number | null>(null);
+  const measureWorkspace = workspace && layout.twoPane;
+  const contentWidth = Math.min(viewportWidth ?? WORKSPACE_MAX_WIDTH, WORKSPACE_MAX_WIDTH) - 2 * sizing.screenMargin;
+  const wide = measureWorkspace && secondaryWidthForContent(contentWidth, layout.fontScale) > 0;
+  const onLayout = ({ nativeEvent }: LayoutChangeEvent) => setViewportWidth(nativeEvent.layout.width);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       {scroll ? (
         <ScrollView
+          onLayout={measureWorkspace ? onLayout : undefined}
           contentContainerStyle={
             wide ? [styles.scrollContent, { paddingBottom: bottom, maxWidth: layout.contentMaxWidth }] : [styles.scrollContent, { paddingBottom: bottom }]
           }
