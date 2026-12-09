@@ -7,7 +7,9 @@ import { Platform, StyleSheet, Text, TextInput } from 'react-native';
 import {
   ADAPTIVE_PLATFORMS,
   BREAKPOINTS,
+  DIALOG_MIN_USABLE_HEIGHT,
   READABLE_WIDTH,
+  SHEET_BODY_MAX_HEIGHT,
   SIDEBAR_WIDTH,
   WORKSPACE_MAX_WIDTH,
   computeAdaptiveLayout,
@@ -176,6 +178,58 @@ describe('BUILD 5 two panes appear only when both panes fit', () => {
       assert.equal(layout.navigation, 'tabBar', name);
       assert.equal(layout.bodyColumnMaxWidth, READABLE_WIDTH, name);
       assert.equal(layout.sheetPresentation, 'bottom', name);
+    }
+  });
+});
+
+/**
+ * B5-R01 (review defect, repaired): the dialog sheet is CENTERED, so on a window that is wide enough to be expanded but too short to
+ * hold the sheet, Yoga centers the overflowing card and both its top and its Save/Cancel row leave the window, where nothing can
+ * scroll them back. The dialog now needs the height of the tallest sheet; shorter expanded windows keep the bottom sheet.
+ */
+describe('BUILD 5 B5-R01 a centered dialog sheet only where the window can hold the tallest sheet', () => {
+  test('full-screen iPads (landscape and portrait, real insets) still get the dialog', () => {
+    const ipadInsets = { insets: { top: 24, bottom: 20, left: 0, right: 0 } };
+    for (const name of ['iPadMiniLandscape', 'iPad11Landscape', 'iPad13Landscape', 'iPad13Portrait']) {
+      assert.equal(ios(WINDOWS[name], ipadInsets).sheetPresentation, 'dialog', name);
+    }
+  });
+
+  test('wide but short expanded windows keep the bottom sheet (Duo inner landscape, short Stage Manager window)', () => {
+    const duo = ios(WINDOWS.duoInnerLandscape);
+    assert.equal(duo.sizeClass, 'expanded', 'still expanded: the sidebar shows');
+    assert.equal(duo.sheetPresentation, 'bottom');
+    const shortStage = ios({ width: 1100, height: 560 });
+    assert.equal(shortStage.navigation, 'sidebar');
+    assert.equal(shortStage.sheetPresentation, 'bottom');
+    // The budget is the usable height: insets count against it.
+    assert.equal(ios({ width: 1194, height: DIALOG_MIN_USABLE_HEIGHT }).sheetPresentation, 'dialog');
+    assert.equal(ios({ width: 1194, height: DIALOG_MIN_USABLE_HEIGHT, insets: { top: 24 } }).sheetPresentation, 'bottom');
+  });
+
+  test('the dialog budget holds the tallest sheet body: card padding + backdrop margin + body <= the minimum height', () => {
+    const cardPadding = 20 * 2;
+    const backdropMargin = 24 * 2;
+    assert.ok(SHEET_BODY_MAX_HEIGHT + cardPadding + backdropMargin <= DIALOG_MIN_USABLE_HEIGHT);
+    const sheet = read('src/design/components/Sheet.tsx');
+    assert.match(sheet, /backdropDialog: \{[^}]*paddingVertical: spacing\.xxl/, 'backdrop margin is spacing.xxl (24) as budgeted');
+    assert.match(sheet, /dialog: \{[^}]*paddingTop: spacing\.xl, paddingBottom: spacing\.xl/, 'card padding is spacing.xl (20) as budgeted');
+  });
+
+  test('no fixed scrolling sheet body in the app is taller than the budget allows', () => {
+    const sheets = [
+      'src/features/lifeAdmin/OcrReviewScreen.tsx',
+      'src/features/lifeAdmin/RecordDetailSheet.tsx',
+      'src/features/lifeAdmin/RecordSheet.tsx',
+      'src/features/lifeAdmin/RecordTaskSheet.tsx',
+      'src/features/meals/MealSheet.tsx',
+      'src/features/meals/MealTaskSheet.tsx',
+      'src/features/money/MoneySheet.tsx',
+    ];
+    for (const path of sheets) {
+      const heights = [...read(path).matchAll(/maxHeight: (\d+)/g)].map((m) => Number(m[1]));
+      assert.ok(heights.length > 0, `${path}: a fixed sheet body height`);
+      for (const h of heights) assert.ok(h <= SHEET_BODY_MAX_HEIGHT, `${path}: ${h} > ${SHEET_BODY_MAX_HEIGHT}`);
     }
   });
 });
