@@ -6,6 +6,15 @@
 
 Baseline `5ed5b30`, investigated 2026-11-23.
 
+> **Update 2026-12-09:** the migration was trialled on the isolated branch `experiment/build5-sdk58` (not merged, no PR).
+> - Expo 58.1.2 / React Native 0.88.2 resolves.
+> - Expo Doctor passes 20/20, and both exports pass.
+> - The full suite is 5762/5767, with only SDK-57 version pins and local-only scan findings failing.
+> - One real blocker remains, **M58-01**: expo-router 58's `Stack` drops `initialRouteName`, which the guarded root stack uses.
+> - OCR and auth have not been natively compiled.
+>
+> Verdict: **feasible, not certified.** Details are in `BUILD5_CONTINUATION_20261209.md` §6.
+
 ## 1. What Milestone A uses, and why it is safe on SDK 57
 
 Build 5 Milestone A uses only APIs already in the SDK 57 tree:

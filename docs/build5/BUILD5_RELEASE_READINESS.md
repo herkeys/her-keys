@@ -4,6 +4,16 @@
 **Scope:** Build 5 Milestone A, the iPad and iPhone Duo adaptive layout on Expo SDK 57.
 **Outcome:** source-ready for review as draft PRs. Native certification, the SDK 58 Duo milestone, and store work are not done.
 
+> **Continuation 2026-12-09** (`BUILD5_CONTINUATION_20261209.md`):
+> - **Expo dependencies.** Eight SDK 57 patch versions were aligned in PR #69. Expo Doctor is now 21/21 (it was 1 failure).
+> - **CI.** PR #69's CI is green at `1a37bb3`, and a dispatched run on the stack tip is green at `85bd668`.
+> - **Review defect B5-R01 repaired.** The dialog sheet overflowed on wide but short windows.
+> - **Android.** The release-APK regression passed on phone and tablet, comparing baseline and Build 5 screens with identical accessibility trees.
+> - **SDK 58.** Trialled on an isolated branch; feasible, not certified.
+> - **Still blocked.** iOS-native evidence cannot be produced on this Windows host.
+>
+> The tables below are the 2026-11-23 record. Where they disagree with the continuation, the continuation is current: `package.json` and the lockfile now change in PR #69, and Doctor passes.
+
 ## 1. Provenance
 
 | Item | Value |

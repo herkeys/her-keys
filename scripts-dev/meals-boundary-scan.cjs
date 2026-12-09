@@ -2262,6 +2262,8 @@ const LATER_FEATURES = [
       /^src\/design\/adaptive\/[A-Za-z]+\.tsx?$/,
       /^tests\/build5\/[A-Za-z]+\.test\.mjs$/,
       /^docs\/build5\/BUILD5_[A-Z0-9_]+\.md$/,
+      // QA screenshots only (emulator captures named in BUILD5_CONTINUATION_*.md); never code, schema or config.
+      /^docs\/build5\/evidence\/android-\d{8}\/[a-z0-9-]+\.png$/,
     ],
     migrations: [], schemas: [], rootCollections: [], syncKinds: [],
     shared: [
