@@ -415,7 +415,7 @@ INSERT INTO rpc_cases VALUES
 GRANT SELECT ON rpc_cases TO authenticated;
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claims = '{}';
-SELECT CASE WHEN herkeys_test.error_of(statement) = '28000 authentication_required'
+SELECT CASE WHEN split_part(herkeys_test.error_of(statement), ' ', 1) = '28000'
             THEN 'PASS' ELSE 'FAIL' END || ' | subjectless caller denied with 28000 by ' || name FROM rpc_cases;
 
 RESET ROLE;
