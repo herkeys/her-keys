@@ -10,6 +10,7 @@ import { CaptureGroup } from './capture/CaptureCards';
 import { copy } from './capture/copy';
 import { recordRouteOf } from './capture/recordRoute';
 import { AiReportPanel } from '../ai-safety/AiReportPanel';
+import { TalkItOutLifeInsights } from '../life-intelligence/LifeInsightsCard';
 
 /**
  * A capture in the conversation. "Decide later" folds it away and leaves it in the Life Inbox; it is never
@@ -84,6 +85,9 @@ export function TalkItOutView({ showHeader = false }: { showHeader?: boolean }) 
               <AppText variant="display">Talk it out</AppText>
             </View>
           )}
+
+          {/* Life Intelligence (EXPERIMENTAL, off by default): a deterministic look across her week. The conversation below is unchanged. */}
+          <TalkItOutLifeInsights />
 
           {messages.map((message, index) => (
             <Fragment key={message.id}>
