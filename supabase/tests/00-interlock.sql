@@ -11,11 +11,25 @@
 \pset format unaligned
 \pset tuples_only on
 
--- 34 from Build 4 (IR01, F08, F05 and F09 add none), plus HK-FEATURE-10's career_opportunities, HK-FEATURE-11's two
--- (rebuild_focuses, rebuild_focus_links), HK-FEATURE-12's two owner-private Life Admin tables and HK-FEATURE-13's two
--- (person_contexts, person_task_links).
-SELECT CASE WHEN count(*) = 41 THEN 'PASS' ELSE 'FAIL' END
-       || ' | 41 application tables exist after the migrations (34 + 1 HK-FEATURE-10 + 2 HK-FEATURE-11 + 2 HK-FEATURE-12 + 2 HK-FEATURE-13) (' || count(*)::text || ')'
+SELECT CASE WHEN array_agg(c.relname::text ORDER BY c.relname COLLATE "C") = ARRAY[
+  'account_claims', 'account_consents', 'account_deletion_alerts', 'account_deletion_cases',
+  'account_deletion_control', 'account_deletion_outbox', 'account_deletion_rate_limits', 'account_deletion_receipts',
+  'account_deletion_requests', 'account_deletion_retention_control', 'account_deletion_retention_runs', 'account_deletion_runs',
+  'account_deletion_terminal_proofs', 'action_executions', 'action_intents', 'action_outcomes',
+  'action_records', 'apple_revocation_credentials', 'automation_authorities', 'behavior_observations',
+  'calendar_oauth_states', 'capacity_profiles', 'career_opportunities', 'change_log',
+  'dependencies', 'discovery_answers', 'discovery_records', 'events',
+  'evidence_links', 'external_calendar_connections', 'external_references', 'goals',
+  'herkeys_welcome_email_receipts', 'household_categories', 'household_members', 'household_people',
+  'household_systems', 'households', 'intent_decisions', 'interpretations',
+  'life_record_task_links', 'life_records', 'meal_plan_entries', 'needs_me_items',
+  'onboarding_state', 'one_move_records', 'patterns', 'person_contexts',
+  'person_task_links', 'premium_authorization_audit', 'premium_decisions', 'premium_entitlements',
+  'premium_events', 'premium_feature_config', 'premium_reconcile_state', 'premium_runtime_config',
+  'premium_subscriber_identities', 'premium_usage', 'premium_usage_events', 'premium_usage_global',
+  'profiles', 'rebuild_focus_links', 'rebuild_focuses', 'recurrence_rules',
+  'responsibilities', 'source_artifacts', 'system_steps', 'tasks'
+] THEN 'PASS' ELSE 'FAIL' END || ' | exact release inventory of 68 application tables'
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = 'public' AND c.relkind = 'r';
 

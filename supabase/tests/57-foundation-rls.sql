@@ -58,10 +58,10 @@ SELECT CASE WHEN count(*) = 0 THEN 'PASS' ELSE 'FAIL' END || ' | evidence tables
 FROM ft JOIN pg_class c ON c.relname = ft.t AND c.relnamespace = 'public'::regnamespace
 JOIN pg_policy p ON p.polrelid = c.oid AND p.polcmd = 'w' WHERE ft.evidence;
 
-SELECT CASE WHEN count(*) = 0 THEN 'PASS' ELSE 'FAIL' END || ' | every table''s policies are owner-only: each names profile_id and household membership'
+SELECT CASE WHEN count(*) = 0 THEN 'PASS' ELSE 'FAIL' END || ' | every foundation table''s permissive policies are owner-only: each names profile_id and household membership'
 FROM ft JOIN pg_class c ON c.relname = ft.t AND c.relnamespace = 'public'::regnamespace
 JOIN pg_policy p ON p.polrelid = c.oid
-WHERE NOT (coalesce(pg_get_expr(p.polqual, p.polrelid), pg_get_expr(p.polwithcheck, p.polrelid)) LIKE '%profile_id%'
+WHERE p.polpermissive AND NOT (coalesce(pg_get_expr(p.polqual, p.polrelid), pg_get_expr(p.polwithcheck, p.polrelid)) LIKE '%profile_id%'
        AND coalesce(pg_get_expr(p.polqual, p.polrelid), pg_get_expr(p.polwithcheck, p.polrelid)) LIKE '%is_household_member%');
 
 SELECT CASE WHEN count(*) = 0 THEN 'PASS' ELSE 'FAIL' END || ' | the client can UPDATE no server-owned column on any foundation table (id, revision, household, owner, local id, producer, artifact)'
@@ -73,15 +73,40 @@ SELECT CASE WHEN count(*) = 0 THEN 'PASS' ELSE 'FAIL' END || ' | no foundation c
 FROM information_schema.columns cp JOIN ft ON ft.t = cp.table_name
 WHERE cp.table_schema = 'public' AND cp.column_name ~* '(token|secret|password|passwd|credential|api_?key|bearer|refresh|oauth|private_?key)';
 
-SELECT CASE WHEN count(*) = 0 THEN 'PASS' ELSE 'FAIL' END || ' | and no column ANYWHERE in the application schema is one (' || coalesce(string_agg(c.table_name || '.' || c.column_name, ', '), 'none') || ')'
+SELECT CASE WHEN count(*) = 0 THEN 'PASS' ELSE 'FAIL' END || ' | credential columns are restricted to approved server-only encrypted storage (' || coalesce(string_agg(c.table_name || '.' || c.column_name, ', '), 'none') || ')'
 FROM information_schema.columns c
-WHERE c.table_schema = 'public' AND c.column_name ~* '(token|secret|password|passwd|credential|api_?key|bearer|refresh|oauth|private_?key)';
+WHERE c.table_schema = 'public' AND c.column_name ~* '(token|secret|password|passwd|credential|api_?key|bearer|refresh|oauth|private_?key)'
+  AND NOT (
+    (c.table_name, c.column_name) IN (
+      ('external_calendar_connections', 'refresh_token_ciphertext'), ('external_calendar_connections', 'refresh_token_iv'),
+      ('apple_revocation_credentials', 'token_ciphertext'), ('apple_revocation_credentials', 'token_iv')
+    )
+    AND c.data_type = 'text'
+    AND (SELECT relrowsecurity FROM pg_class WHERE oid = format('public.%I', c.table_name)::regclass)
+    AND NOT has_column_privilege('anon', format('public.%I', c.table_name), c.column_name, 'SELECT,INSERT,UPDATE,REFERENCES')
+    AND NOT has_column_privilege('authenticated', format('public.%I', c.table_name), c.column_name, 'SELECT,INSERT,UPDATE,REFERENCES')
+  );
 
 SELECT CASE WHEN count(*) = 0 THEN 'PASS' ELSE 'FAIL' END || ' | no foundation table stores an untyped JSON payload'
 FROM information_schema.columns c JOIN ft ON ft.t = c.table_name
 WHERE c.table_schema = 'public' AND c.data_type IN ('json', 'jsonb');
 
 -- ================= ROWS, WITH REAL ROLES ==========================================================================
+-- Both restrictive policies must intersect the owner/member grants on each affected table.
+WITH protected(t) AS (
+  SELECT t FROM ft UNION VALUES ('household_members'), ('life_records'), ('life_record_task_links'),
+                                 ('rebuild_focuses'), ('rebuild_focus_links')
+), required(name, predicate) AS (
+  VALUES ('deletion_active_account', 'private.account_is_active'), ('deletion_quarantine', 'private.deletion_resource_visible')
+)
+SELECT CASE WHEN count(*) = 0 THEN 'PASS' ELSE 'FAIL' END || ' | active-account and quarantine restrictions cover read and write on every protected table'
+FROM protected CROSS JOIN required
+WHERE NOT EXISTS (
+  SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = t AND p.policyname = name
+  AND p.permissive = 'RESTRICTIVE' AND p.cmd = 'ALL' AND p.roles = ARRAY['authenticated'::name]
+  AND strpos(p.qual, predicate) > 0 AND strpos(p.with_check, predicate) > 0
+);
+
 -- Owner writes.
 BEGIN;
 SET LOCAL ROLE authenticated;

@@ -104,6 +104,8 @@ describe('Welcome and legacy Premium gallery preview', () => {
     const r = await render(shell({ step: 'premium' }));
     const text = joined(r);
     assert.match(text, /Nothing is purchased on this screen/);
+    assert.match(text, /New subscriptions are unavailable in this release/);
+    assert.doesNotMatch(text, /check out once your account is set up/i);
     assert.doesNotMatch(text, /\$|€|£|\/\s?(month|year|mo|yr)|per (month|year)|free trial|billed|subscribe now/i);
   });
 

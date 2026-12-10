@@ -310,6 +310,26 @@ describe('push and pull against a scripted transport', () => {
     assert.equal(out.paused, true);
     assert.equal(out.namespace.queue.length, 1);
     assert.equal(out.namespace.queue[0].attempts, 0, 'the work is fine; only the session is not');
+
+    const recovered = fake({});
+    const resumed = await pushPending(out.namespace, pushCtx(state, recovered));
+    assert.equal(resumed.paused, false);
+    assert.deepEqual(resumed.namespace.queue, []);
+    assert.deepEqual(unresolvedEvidence(resumed.namespace), []);
+    assert.equal(recovered.calls.filter((call) => call.op === 'create').length, 1);
+  });
+
+  test('a forbidden push leaves permanent evidence and is never retried on session recovery', async () => {
+    const state = { ...createEmptyState(TZ), tasks: [task('task-1')] };
+    const initial = namespaceFromClaim({ state, accountId: ACCOUNT_A, householdId: HOUSEHOLD, deviceId: DEVICE_A, idMap: { 'cat-home': cloud(3) } });
+    const { namespace } = enqueue(initial, { kind: 'task', localId: 'task-1', op: 'create', at: AT });
+    const transport = fake({ create: { kind: 'failure', failure: 'forbidden', detail: 'permission denied', code: '42501' } });
+    const out = await pushPending(namespace, pushCtx(state, transport));
+    assert.deepEqual(out.namespace.queue, []);
+    assert.equal(unresolvedEvidence(out.namespace)[0].evidence, 'forbidden');
+    const recovered = fake({});
+    await pushPending(out.namespace, pushCtx(state, recovered));
+    assert.deepEqual(recovered.calls, []);
   });
 
   test('AA. an action whose reference has no mapping yet waits for it rather than pushing malformed', async () => {
