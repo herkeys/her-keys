@@ -19,12 +19,12 @@ export const OBJECTIVES = ['day_overload', 'week_ahead', 'month_ahead', 'general
 export const FACT_KINDS = ['event', 'task', 'meal', 'child', 'person', 'responsibility', 'life_record', 'external_event', 'goal'] as const;
 export const UNKNOWN_CODES = [
   'duration_default', 'duration_unknown_origin', 'travel_unknown', 'meal_prep_unknown', 'who_is_handling',
-  'external_calendar_unavailable', 'capacity_default', 'meal_not_planned',
+  'external_calendar_unavailable', 'external_calendar_stale', 'capacity_default', 'meal_not_planned',
 ] as const;
 export const FINDING_CODES = [
   'fixed_overlap', 'child_coverage_gap', 'delegation_unconfirmed', 'transition_too_tight', 'capacity_pressure', 'meal_on_heavy_day',
   'dinner_unplanned_on_heavy_day', 'deadline_unplanned', 'admin_renewal_unplanned', 'dependency_unresolved', 'external_calendar_conflict',
-  'deadline_cluster',
+  'deadline_cluster', 'day_nearly_full',
 ] as const;
 export const PROPOSAL_KINDS = ['drop_task', 'shorten_task', 'ask_for_help', 'capture_needs_me', 'decide_yourself'] as const;
 
@@ -58,9 +58,20 @@ export const ATTRIBUTE_RULES: ReadonlyArray<{ pattern: RegExp; cls: 'structural'
 ];
 
 /** Labels that must be exactly these words (the device replaces sensitive labels; the server re-checks). */
-const FIXED_LABELS: Record<string, readonly string[]> = {
+/**
+ * Phase III (WP8, LI-S03): EVERY fact label must be one of these locally generated generic labels. Free text is refused, so a
+ * title she typed (a diagnosis, a school, a name in any language, a confidential detail) cannot reach the provider even if a
+ * client tried to send it. Identical to src/domain/intelligence/genericLabels.ts ALLOWED_LABELS (a test holds them equal).
+ */
+export const ALLOWED_LABELS: Readonly<Record<string, readonly string[]>> = {
+  event: ['Child’s plan', 'Kids appointment', 'Household appointment', 'Money appointment', 'Meal plan', 'Work commitment', 'Co-parenting commitment', 'Personal commitment', 'Appointment'],
+  task: ['Child’s task', 'Kids task', 'Household task', 'Money task', 'Meals task', 'Work task', 'Co-parenting task', 'Personal task', 'Task'],
+  meal: ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Meal'],
+  life_record: ['Document', 'Credential', 'Policy', 'Registration', 'Reference', 'Record'],
+  goal: ['Goal'],
   child: ['child'],
   external_event: ['Connected calendar event'],
+  person: ['co-parent', 'partner', 'grandparent', 'caregiver', 'neighbor', 'contractor', 'friend', 'other'],
 };
 
 const REF = /^[a-z][0-9]{1,3}$/;
@@ -127,8 +138,8 @@ export function parseReasoningRequest(body: unknown, rawBytes: number): ParsedRe
     if (typeof f.untrustedLabel !== 'string' || f.untrustedLabel.length === 0 || f.untrustedLabel.length > MAX_LABEL_CHARS) v.push('fact_label');
     else {
       classes.untrustedLabels += 1;
-      const fixed = FIXED_LABELS[kind];
-      if (fixed && !fixed.includes(f.untrustedLabel)) v.push(`fact_label_${kind}`);
+      const allowed = ALLOWED_LABELS[kind];
+      if (!allowed || !allowed.includes(f.untrustedLabel)) v.push(`fact_label_${kind}`);
       for (const id of screenText(f.untrustedLabel)) v.push(`label_${id}`);
     }
     if (f.date !== null && (typeof f.date !== 'string' || !DATE.test(f.date))) v.push('fact_date');

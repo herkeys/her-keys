@@ -125,7 +125,8 @@ describe('Life Intelligence — privacy and minimisation', () => {
     const out = await run(privacyHeavy());
     assert.ok(!out.packet.facts.some((f) => f.kind === 'life_record'));
     assert.ok(out.packet.exclusions.privateScope >= 1);
-    assert.ok(out.packet.facts.some((f) => f.label === 'Personal commitment'));
+    // WP8: private items now get the generic personal label for their kind (an event or a task); still never her words.
+    assert.ok(out.packet.facts.some((f) => f.label === 'Personal commitment' || f.label === 'Personal task'));
   });
 
   test('without AI consent the provider is never called and nothing is measured as sent', async () => {

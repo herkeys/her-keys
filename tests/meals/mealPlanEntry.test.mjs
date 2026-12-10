@@ -19,7 +19,7 @@ const LS = String.fromCharCode(0x2028);
 
 const meal = (over = {}) => ({
   id: 'meal-1', date: '2026-09-22', title: 'Tacos', categoryId: 'cat-meals', slot: 'unspecified', status: 'active',
-  prepMinutes: null, energyDemand: null, provenance: USER, scope: 'household', ...over,
+  prepMinutes: null, energyDemand: null, cleanupMinutes: null, effortSource: null, prepTaskId: null, provenance: USER, scope: 'household', ...over,
 });
 const withMeals = (meals) => ({ ...real(), meals });
 const encode = (state) => encodeStoredState(state, { appVersion: 'test', savedAt: '2026-09-21T15:00:00.000Z', writeSeq: 1 });

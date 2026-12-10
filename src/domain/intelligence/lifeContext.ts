@@ -6,6 +6,7 @@ import { projectStateDay } from '../projectDay';
 import type { AppState, CalendarEvent, Task } from '../state';
 import { dayCapacityFor, type ExternalBusyBlock } from './capacity';
 import { normalizeExternalCommitments } from './commitments';
+import { GOAL_LABEL, eventLabel, mealLabel, recordLabel, taskLabel } from './genericLabels';
 import type { ContextFact, ContextPacket, Exclusions, IntentReading, OpaqueRef, RefMap, UnknownItem } from './types';
 
 /**
@@ -26,7 +27,8 @@ import type { ContextFact, ContextPacket, Exclusions, IntentReading, OpaqueRef, 
  *   - Life records appear only for month_ahead, labelled by their broad kind, and only when a date falls in range.
  *   - Connected-calendar events are read-only busy time with a generic label; one already linked to (or identical to)
  *     a Her Keys event is dropped so nothing is counted twice and nothing is duplicated.
- * Every label that remains is her own text and is therefore UNTRUSTED: the provider contract fences it as data.
+ * Phase III (WP8, LI-S03): NO label is her text. Every label is generated locally from a fixed vocabulary (genericLabels.ts) using
+ * structured fields; her words stay in `RefMap.localLabels` for rendering on her device only.
  */
 
 export const CONTEXT_CAPS = { events: 30, tasks: 30, meals: 14, responsibilities: 12, lifeRecords: 8, external: 20, goals: 5 } as const;
@@ -58,21 +60,8 @@ function refFor(b: Builder, kind: ContextFact['kind'], canonicalKind: string, id
   return ref;
 }
 
-const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Replace any child or helper name inside her text with their opaque ref, and strip anything that is not plain text. */
-function minimiseLabel(state: AppState, b: Builder, text: string): string {
-  let out = text.replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g, ' ');
-  for (const child of state.children) {
-    const re = new RegExp(`\\b${escapeRegExp(child.displayName)}(?:'s|’s)?\\b`, 'gi');
-    if (re.test(out)) out = out.replace(re, `[${refFor(b, 'child', 'child', child.id, child.displayName)}]`);
-  }
-  for (const person of state.people) {
-    const re = new RegExp(`\\b${escapeRegExp(person.displayName)}(?:'s|’s)?\\b`, 'gi');
-    if (re.test(out)) out = out.replace(re, `[${refFor(b, 'person', 'person', person.id, person.displayName)}]`);
-  }
-  return out.replace(/\s+/g, ' ').trim().slice(0, 120);
-}
 
 function concernsRef(state: AppState, b: Builder, subjectMemberId: string | null): OpaqueRef | null {
   if (subjectMemberId === null) return null;
@@ -86,12 +75,11 @@ function isPrivateCategory(state: AppState, categoryId: string | null): boolean 
   return category?.systemRole != null && PRIVATE_ROLES.has(category.systemRole);
 }
 
-function labelFor(state: AppState, b: Builder, title: string, categoryId: string | null): string {
-  if (isPrivateCategory(state, categoryId)) {
-    b.exclusions.sensitiveFieldsWithheld += 1;
-    return 'Personal commitment';
-  }
-  return minimiseLabel(state, b, title);
+/** Phase III (WP8): whether the item is in her private areas. Its time stays; its label is the generic personal one. */
+function privateArea(state: AppState, b: Builder, categoryId: string | null): boolean {
+  if (!isPrivateCategory(state, categoryId)) return false;
+  b.exclusions.sensitiveFieldsWithheld += 1;
+  return true;
 }
 
 function roleOf(state: AppState, categoryId: string | null): string | null {
@@ -135,7 +123,7 @@ function addEventFact(state: AppState, b: Builder, event: CalendarEvent, date: L
   b.facts.push({
     ref,
     kind: 'event',
-    label: labelFor(state, b, event.title, event.categoryId),
+    label: eventLabel(role, privateArea(state, b, event.categoryId), event.subjectMemberId !== null || event.scope === 'child'),
     date,
     startMinutes: start,
     endMinutes: end,
@@ -165,7 +153,7 @@ function addTaskFact(state: AppState, b: Builder, task: Task, date: LocalDate | 
   b.facts.push({
     ref,
     kind: 'task',
-    label: labelFor(state, b, task.title, task.categoryId),
+    label: taskLabel(role, privateArea(state, b, task.categoryId), task.scope === 'child'),
     date,
     startMinutes,
     endMinutes: startMinutes === null ? null : startMinutes + task.durationMinutes,
@@ -261,7 +249,7 @@ export function selectLifeContext(state: AppState, intent: IntentReading, option
       else b.unknowns.push({ ref, code: 'meal_prep_unknown' });
       if (meal.energyDemand !== null) attrs.push(`energy:${meal.energyDemand}`);
       b.facts.push({
-        ref, kind: 'meal', label: minimiseLabel(state, b, meal.title), date: meal.date, startMinutes: null, endMinutes: null,
+        ref, kind: 'meal', label: mealLabel(meal.slot), date: meal.date, startMinutes: null, endMinutes: null,
         commitment: null, concerns: null, attributes: attrs, source: 'her_keys', confidence: 'established', asOf: null,
       });
     }
@@ -285,7 +273,7 @@ export function selectLifeContext(state: AppState, intent: IntentReading, option
       attrs.push(linked ? 'has_open_task' : 'no_open_task');
       b.exclusions.sensitiveFieldsWithheld += [r.referenceNumber, r.note, r.locationHint, r.issuerName].filter((v) => v !== null).length;
       b.facts.push({
-        ref, kind: 'life_record', label: r.typeName !== null ? minimiseLabel(state, b, r.typeName) : r.kind, date, startMinutes: null, endMinutes: null,
+        ref, kind: 'life_record', label: recordLabel(r.kind), date, startMinutes: null, endMinutes: null,
         commitment: null, concerns: concernsRef(state, b, r.subjectMemberId), attributes: attrs, source: 'her_keys', confidence: 'established', asOf: r.updatedAt,
       });
     }
@@ -293,7 +281,7 @@ export function selectLifeContext(state: AppState, intent: IntentReading, option
     for (const goal of state.goals.filter((g) => g.status === 'active' && g.targetDate !== null && g.targetDate >= horizon.start && g.targetDate <= horizon.end).slice(0, CONTEXT_CAPS.goals)) {
       const ref = refFor(b, 'goal', 'goal', goal.id, goal.title);
       b.facts.push({
-        ref, kind: 'goal', label: labelFor(state, b, goal.title, goal.categoryId), date: goal.targetDate, startMinutes: null, endMinutes: null,
+        ref, kind: 'goal', label: GOAL_LABEL, date: goal.targetDate, startMinutes: null, endMinutes: null,
         commitment: null, concerns: null, attributes: ['target_date'], source: 'her_keys', confidence: 'established', asOf: goal.updatedAt,
       });
     }
@@ -308,7 +296,8 @@ export function selectLifeContext(state: AppState, intent: IntentReading, option
   } else {
     // One normalization (commitments.ts): linked or identical to her own events, the same event in two calendars, cancelled,
     // free and all-day events are not busy time.
-    const report = normalizeExternalCommitments(state, external, horizon);
+    const report = normalizeExternalCommitments(state, external, horizon, options.nowMs);
+    if (report.stale > 0) b.unknowns.push({ ref: null, code: 'external_calendar_stale' });
     b.exclusions.duplicateExternal += report.duplicateOfHerKeys + report.duplicateAcrossCalendars;
     b.exclusions.outsideHorizon += report.outsideHorizon;
     let externalCount = 0;
@@ -316,7 +305,7 @@ export function selectLifeContext(state: AppState, intent: IntentReading, option
       if (externalCount >= CONTEXT_CAPS.external) { b.exclusions.overCap += 1; continue; }
       externalCount += 1;
       if (x.hasLocation) b.exclusions.sensitiveFieldsWithheld += 1;
-      const ref = refFor(b, 'external_event', 'external', x.sourceEventId, x.title);
+      const ref = refFor(b, 'external_event', 'external', x.segmentKey, x.title);
       b.facts.push({
         ref, kind: 'external_event', label: 'Connected calendar event', date: x.date,
         startMinutes: x.startMinutes, endMinutes: x.endMinutes,

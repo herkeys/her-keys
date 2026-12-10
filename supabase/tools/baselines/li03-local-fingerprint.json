@@ -1,0 +1,71 @@
+{
+  "tool": "herkeys-schema-fingerprint",
+  "toolVersion": 1,
+  "label": "Life Intelligence Phase III WP9: the two LOCAL-ONLY additive migrations, measured on scratch databases (supabase/tools/li03-fingerprint.mjs). Absolute numbers are scratch-database numbers; the per-migration deltas apply to any database that holds the chain before them.",
+  "searchPath": "''",
+  "scope": [
+    "public",
+    "private"
+  ],
+  "beforeLi03Scratch": {
+    "items": 5934,
+    "digest": "27d2dc44e6eb0e729a6e2eece9b0440b"
+  },
+  "afterLi03Scratch": {
+    "items": 5983,
+    "digest": "8db90abc9553250cdebd58facc421b25"
+  },
+  "upgradeEqualsFreshInstall": true,
+  "perMigration": {
+    "LI03_CAPACITY": {
+      "file": "20261210090000_li03_capacity_meal_effort.sql",
+      "added": {
+        "columns": 7,
+        "constraints": 6,
+        "functions": 1,
+        "indexes": 1,
+        "privileges.columns": 14,
+        "privileges.functions": 1,
+        "triggers": 1
+      },
+      "removed": {},
+      "facts": [
+        "columns: public.capacity_profiles|18|work_start_minutes",
+        "columns: public.capacity_profiles|19|work_end_minutes",
+        "columns: public.capacity_profiles|20|preferred_daily_load_minutes",
+        "columns: public.capacity_profiles|21|weekday_capacity_minutes",
+        "columns: public.meal_plan_entries|24|cleanup_minutes",
+        "columns: public.meal_plan_entries|25|effort_source",
+        "columns: public.meal_plan_entries|26|prep_task_id",
+        "constraints: public.capacity_profiles|capacity_profiles_preferred_load_check|type=c",
+        "constraints: public.capacity_profiles|capacity_profiles_weekday_capacity_check|type=c",
+        "constraints: public.capacity_profiles|capacity_profiles_work_window_check|type=c",
+        "constraints: public.meal_plan_entries|meal_plan_entries_cleanup_minutes_check|type=c",
+        "constraints: public.meal_plan_entries|meal_plan_entries_effort_source_check|type=c",
+        "constraints: public.meal_plan_entries|meal_plan_entries_prep_task_fkey|type=f",
+        "functions: private.guard_meal_prep_task()|returns=trigger|lang=plpgsql",
+        "indexes: public.meal_plan_entries|meal_plan_entries_prep_task_idx|unique=f",
+        "triggers: public.meal_plan_entries|meal_plan_entries_prep_task_guard|enabled=O"
+      ]
+    },
+    "LI03_PATTERN": {
+      "file": "20261210091000_li03_pattern_ledger.sql",
+      "added": {
+        "columns": 5,
+        "constraints": 3,
+        "privileges.columns": 10
+      },
+      "removed": {},
+      "facts": [
+        "columns: public.patterns|29|minutes_kept_free",
+        "columns: public.patterns|30|decided_on",
+        "columns: public.patterns|31|evidence_weeks",
+        "columns: public.patterns|32|evidence_weeks_observed",
+        "columns: public.patterns|33|review_status",
+        "constraints: public.patterns|patterns_evidence_check|type=c",
+        "constraints: public.patterns|patterns_kept_free_check|type=c",
+        "constraints: public.patterns|patterns_review_status_check|type=c"
+      ]
+    }
+  }
+}

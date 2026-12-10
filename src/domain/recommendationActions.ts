@@ -2,6 +2,7 @@ import { decisionWindowFor, latestTransitionDecision, todaysIssues } from './dai
 import type { TransitionContext } from './context';
 import type { CapacityPressureIssue } from './dailyLoadIssues';
 import { addDays, epochMsOf, logicalDateAt, toInstant, wallClockMinutesAt, zonedTimeToEpochMs, type LocalDate } from './logicalDay';
+import { dropWasUndone } from './intelligence/undoneDrops';
 import { appendObservation, plannedDateOf } from './observations';
 import type {
   ActionRecord,
@@ -158,13 +159,76 @@ export function approveDropTask(state: AppState, ctx: TransitionContext, taskId:
  * Life Intelligence Phase II (OD-LI-06): the SAME drop — same action record, observation, archive (never delete) and sync —
  * eligible whenever today's capacity pressure EXISTS and offers this task, even while another issue (an overlap, a tight
  * change-over) is the verdict Today shows first. Every other guard is identical: one capacity decision per day, an offered
- * candidate (flexible, not overdue), an open task. Callers revalidate first (intelligence/proposals.ts); this re-checks anyway.
+ * candidate (flexible, not overdue), an open task. Callers revalidate first (intelligence/approvals.ts); this re-checks anyway.
+ *
+ * Phase III WP10: the essential protections live HERE, in the mutation boundary, not only in the caller. Whatever a caller
+ * passed, this refuses (returns the same state) for a task that is not this household's, a fixed or high/critical-consequence
+ * commitment, a child's item, a co-parent-shared item, or one handed to someone else. Today's own `approveDropTask` is unchanged.
  */
 export function approveCapacityDropTask(state: AppState, ctx: TransitionContext, taskId: string): AppState {
   if (latestCapacityDecision(state, ctx.today)) return state;
+  const task = state.tasks.find((t) => t.id === taskId);
+  if (!task || capacityDropRefusal(state, task) !== null) return state;
   const pressure = todaysIssues(state, ctx.today).capacityPressure;
   if (!pressure || !isOfferedCapacityTask(pressure, taskId)) return state;
   return dropOfferedTask(state, ctx, taskId, pressure);
+}
+
+/**
+ * Phase III WP10: one-tap UNDO of a capacity drop, as a mutation beside the drop itself. It puts the task back from archived
+ * to open (an ordinary task update the existing sync carries) and records "keep my plan" naming that task, the way
+ * `undoRecommendedMove` records an undone move: the history keeps both and the day's one capacity decision stays made.
+ *
+ * It refuses (returns the same state) unless the drop is today's, not already undone, and the task is EXACTLY as the drop
+ * left it: still archived and not written since (any later edit, here or synced from another device, changes updatedAt),
+ * and still something a capacity drop may touch (not since handed to someone, made a child's or shared).
+ */
+export function undoCapacityDropTask(state: AppState, ctx: TransitionContext, actionId: string): AppState {
+  const action = state.actions.find((a): a is DropTaskAction => a.id === actionId && a.type === 'daily_load.drop_task');
+  if (!action || action.logicalDate !== ctx.today || dropWasUndone(state, action)) return state;
+  const task = state.tasks.find((t) => t.id === action.targetId);
+  if (!task || task.status !== 'archived' || task.updatedAt !== action.createdAt) return state;
+  if (capacityDropRefusal(state, task) !== null) return state;
+  const now = toInstant(ctx.nowMs);
+  const kept: KeepCapacityPlanAction = {
+    id: ctx.createId('act'),
+    type: 'daily_load.keep_capacity_plan',
+    logicalDate: ctx.today,
+    createdAt: now,
+    actor: 'user',
+    source: 'her_keys_recommendation',
+    approval: 'declined',
+    targetId: null,
+    reason: { ...action.reason, consideredTaskId: action.targetId },
+    scope: 'personal',
+  };
+  return {
+    ...state,
+    tasks: state.tasks.map((t) => (t.id === action.targetId ? { ...t, status: 'open', updatedAt: now } : t)),
+    actions: [...state.actions, kept],
+  };
+}
+
+export type CapacityDropRefusal = 'unauthorized' | 'child' | 'shared' | 'delegated' | 'fixed' | 'high_consequence';
+/** A hand-off that is still live: someone other than her holds it, or has been asked to. */
+const LIVE_HANDOFF: ReadonlySet<string> = new Set(['owned', 'requested', 'acknowledged', 'accepted']);
+
+/**
+ * Why a personalised capacity drop may NEVER touch this task, or null. The one definition the boundary, the proposal and
+ * the undo all use. Checks only facts on the task and its household, never what a caller or a model claims about it.
+ */
+export function capacityDropRefusal(state: AppState, task: AppState['tasks'][number]): CapacityDropRefusal | null {
+  const category = state.categories.find((c) => c.id === task.categoryId);
+  if (!category || category.householdId !== state.household.id) return 'unauthorized';
+  if (task.scope === 'child' || (task.subjectMemberId !== null && state.children.some((c) => c.id === task.subjectMemberId))) return 'child';
+  if (task.scope === 'coparent-shared') return 'shared';
+  const handedOff = state.responsibilities.some(
+    (r) => r.about.kind === 'task' && r.about.id === task.id && r.responsibleKind !== 'self' && LIVE_HANDOFF.has(r.state)
+  );
+  if (handedOff) return 'delegated';
+  if (task.commitment === 'fixed') return 'fixed';
+  if (task.consequence === 'high' || task.consequence === 'critical') return 'high_consequence';
+  return null;
 }
 
 function dropOfferedTask(state: AppState, ctx: TransitionContext, taskId: string, pressure: CapacityPressureIssue): AppState {

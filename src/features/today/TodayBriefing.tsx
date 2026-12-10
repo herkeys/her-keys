@@ -6,6 +6,7 @@ import { PremiumDailyLoadEntry } from '../daily-load/premium/PremiumDailyLoadEnt
 import { LoadMeter } from '../daily-load/LoadMeter';
 import { LifeStatusSummary } from '../life/LifeStatusSummary';
 import { TodayLifeInsights } from '../life-intelligence/LifeInsightsCard';
+import { TodayLifeIntelligenceLab } from '../life-intelligence/LifeIntelligenceLab';
 import { PremiumMomentumSection } from '../momentum/premium/PremiumMomentumSection';
 import { OneMoveCard } from '../one-move/OneMoveCard';
 import { useOneMove } from '../../store/OneMoveContext';
@@ -84,6 +85,7 @@ export function TodayBriefing({ view }: { view: TodayView }) {
           })}
           {/* Life Intelligence (EXPERIMENTAL, off by default; never in a real household): after Today's own sections, never instead of them. */}
           <TodayLifeInsights oneMoveKey={oneMoveKeyOf(view)} />
+          <TodayLifeIntelligenceLab />
         </>
       }
       secondary={

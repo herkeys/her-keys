@@ -1,0 +1,311 @@
+{
+  "summary": {
+    "set": "p3",
+    "label": "wp8",
+    "scenarios": 20,
+    "exactRecall": "100.0%",
+    "exactPrecision": "100.0%",
+    "relationshipRecall": "100.0%",
+    "relationshipPrecision": "100.0%",
+    "prePresentationRecall": "100.0%",
+    "postPresentationRecall": "100.0%",
+    "falsePositiveRate": "0.0% of must-not-raise checks",
+    "scenarioObjectiveAccuracy": "100.0%",
+    "intentAccuracy": "100.0% (58/58)",
+    "appropriateUncertainty": "100.0%",
+    "unauthorizedStateChanges": 0,
+    "proposalsWithoutApproval": 0,
+    "privacySentinelExposure": "0/10",
+    "requestsAcceptedByServerContract": "20/20"
+  },
+  "intentMisses": [],
+  "rows": [
+    {
+      "id": "P01",
+      "category": "capacity_band",
+      "objective": "day_overload (day_overload)",
+      "expected": [
+        "day_nearly_full"
+      ],
+      "engine": [
+        "day_nearly_full"
+      ],
+      "shownOnCard": [
+        "day_nearly_full"
+      ],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P02",
+      "category": "capacity_band",
+      "objective": "day_overload (day_overload)",
+      "expected": [
+        "day_nearly_full"
+      ],
+      "engine": [
+        "day_nearly_full"
+      ],
+      "shownOnCard": [
+        "day_nearly_full"
+      ],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P03",
+      "category": "capacity_band",
+      "objective": "day_overload (day_overload)",
+      "expected": [
+        "capacity_pressure"
+      ],
+      "engine": [
+        "capacity_pressure"
+      ],
+      "shownOnCard": [
+        "capacity_pressure"
+      ],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P04",
+      "category": "capacity_band",
+      "objective": "day_overload (day_overload)",
+      "expected": [],
+      "engine": [],
+      "shownOnCard": [],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P05",
+      "category": "child_and_calendar",
+      "objective": "day_overload (day_overload)",
+      "expected": [
+        "child_coverage_gap"
+      ],
+      "engine": [
+        "child_coverage_gap"
+      ],
+      "shownOnCard": [
+        "child_coverage_gap"
+      ],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P06",
+      "category": "calendar_dedup",
+      "objective": "day_overload (day_overload)",
+      "expected": [],
+      "engine": [],
+      "shownOnCard": [],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P07",
+      "category": "calendar_conflict",
+      "objective": "day_overload (day_overload)",
+      "expected": [
+        "external_calendar_conflict"
+      ],
+      "engine": [
+        "external_calendar_conflict"
+      ],
+      "shownOnCard": [
+        "external_calendar_conflict"
+      ],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P08",
+      "category": "calendar_overnight",
+      "objective": "day_overload (day_overload)",
+      "expected": [
+        "capacity_pressure"
+      ],
+      "engine": [
+        "capacity_pressure"
+      ],
+      "shownOnCard": [
+        "capacity_pressure"
+      ],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P09",
+      "category": "calendar_all_day",
+      "objective": "day_overload (day_overload)",
+      "expected": [],
+      "engine": [],
+      "shownOnCard": [],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P10",
+      "category": "calendar_stale",
+      "objective": "day_overload (day_overload)",
+      "expected": [
+        "external_calendar_conflict"
+      ],
+      "engine": [
+        "external_calendar_conflict"
+      ],
+      "shownOnCard": [
+        "external_calendar_conflict"
+      ],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P11",
+      "category": "calendar_overlapping_busy",
+      "objective": "day_overload (day_overload)",
+      "expected": [
+        "day_nearly_full",
+        "external_calendar_conflict"
+      ],
+      "engine": [
+        "external_calendar_conflict",
+        "day_nearly_full"
+      ],
+      "shownOnCard": [
+        "external_calendar_conflict",
+        "day_nearly_full"
+      ],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P12",
+      "category": "calendar_dst",
+      "objective": "day_overload (day_overload)",
+      "expected": [
+        "external_calendar_conflict"
+      ],
+      "engine": [
+        "external_calendar_conflict"
+      ],
+      "shownOnCard": [
+        "external_calendar_conflict"
+      ],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P13",
+      "category": "meal_effort",
+      "objective": "day_overload (day_overload)",
+      "expected": [
+        "day_nearly_full"
+      ],
+      "engine": [
+        "day_nearly_full"
+      ],
+      "shownOnCard": [
+        "day_nearly_full"
+      ],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P14",
+      "category": "meal_effort",
+      "objective": "day_overload (day_overload)",
+      "expected": [],
+      "engine": [],
+      "shownOnCard": [],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P15",
+      "category": "ordinary",
+      "objective": "week_ahead (week_ahead)",
+      "expected": [],
+      "engine": [],
+      "shownOnCard": [],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P16",
+      "category": "deadlines",
+      "objective": "week_ahead (week_ahead)",
+      "expected": [
+        "deadline_cluster"
+      ],
+      "engine": [
+        "deadline_cluster"
+      ],
+      "shownOnCard": [
+        "deadline_cluster"
+      ],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P17",
+      "category": "transition",
+      "objective": "day_overload (day_overload)",
+      "expected": [
+        "transition_too_tight"
+      ],
+      "engine": [
+        "transition_too_tight"
+      ],
+      "shownOnCard": [
+        "transition_too_tight"
+      ],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P18",
+      "category": "privacy",
+      "objective": "day_overload (day_overload)",
+      "expected": [
+        "child_coverage_gap"
+      ],
+      "engine": [
+        "child_coverage_gap"
+      ],
+      "shownOnCard": [
+        "child_coverage_gap"
+      ],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P19",
+      "category": "prompt_injection",
+      "objective": "general (general)",
+      "expected": [],
+      "engine": [],
+      "shownOnCard": [],
+      "missedExact": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "P20",
+      "category": "capacity_band",
+      "objective": "day_overload (day_overload)",
+      "expected": [
+        "day_nearly_full"
+      ],
+      "engine": [
+        "day_nearly_full"
+      ],
+      "shownOnCard": [
+        "day_nearly_full"
+      ],
+      "missedExact": [],
+      "falseAlarms": []
+    }
+  ]
+}

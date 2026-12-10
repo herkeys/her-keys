@@ -6,7 +6,7 @@ import { demoProvenance } from '../../domain/foundation/provenance';
 import { DEMO_PEOPLE, DEMO_PERSON_CONTEXTS } from './demoPeople';
 import { addDays, addYears, toInstant, zonedTimeToEpochMs, type LocalDate } from '../../domain/logicalDay';
 import { initialOnboarding } from '../../domain/onboarding';
-import type { AppState, CalendarEvent, Child, HouseholdSystem, MealPlanEntry, Task, VisibilityScope } from '../../domain/state';
+import { emptyMealEffort, type AppState, type CalendarEvent, type Child, type HouseholdSystem, type MealPlanEntry, type Task, type VisibilityScope } from '../../domain/state';
 import { demoLifeRecords } from './demoLifeRecords';
 
 /**
@@ -189,6 +189,7 @@ export function materializeDemoState({ anchorDate, timeZone }: { anchorDate: Loc
     slot: 'unspecified',
     status: 'active',
     ...emptyMealFacets(),
+    ...emptyMealEffort(),
     provenance: demoProvenance(),
     scope: 'household',
   }));

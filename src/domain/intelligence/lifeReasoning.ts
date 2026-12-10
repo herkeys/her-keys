@@ -45,6 +45,24 @@ function fingerprintOf(packet: ContextPacket): string {
   return hash.toString(16).padStart(8, '0');
 }
 
+/**
+ * Phase III (WP8): her typed message is the one free text a provider still sees (she asked the question). Names Her Keys knows —
+ * her children and the people in her household — are replaced locally before it leaves the device. This is NOT anonymisation:
+ * other names, diagnoses or details she types are still her words, which is why the consent scope must say so (WP8 doc).
+ */
+export function redactKnownNames(state: AppState, text: string): string {
+  const names = [
+    ...state.children.map((c) => ({ name: c.displayName, as: '[child]' })),
+    ...state.people.map((p) => ({ name: p.displayName, as: '[person]' })),
+  ].filter((n) => n.name.trim().length >= 2).sort((a, b) => b.name.length - a.name.length);
+  let out = text;
+  for (const { name, as } of names) {
+    const escaped = name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\const UNKNOWN_TEXT: Record<');
+    out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?:'s|’s)?(?![\\p{L}\\p{N}])`, 'giu'), as);
+  }
+  return out;
+}
+
 const UNKNOWN_TEXT: Record<UnknownItem['code'], string> = {
   duration_default: 'How long [REF] takes was never entered, so a 15-minute planning default is used.',
   duration_unknown_origin: 'Where the length of [REF] came from is not recorded.',
@@ -52,6 +70,7 @@ const UNKNOWN_TEXT: Record<UnknownItem['code'], string> = {
   meal_prep_unknown: 'How long [REF] takes to prepare is not known.',
   who_is_handling: 'Who is handling [REF] is not recorded.',
   external_calendar_unavailable: 'Your connected calendar was not included, so other commitments may be missing.',
+  external_calendar_stale: 'Your connected calendar has not synced for over a day, so its events may have changed.',
   capacity_default: 'Her Keys is using its default day (6 AM–10 PM, 45-minute gaps) because you have not set your own.',
   meal_not_planned: 'No dinner is planned for that day.',
 };
@@ -108,7 +127,7 @@ export async function reasonAboutLife(state: AppState, userText: string, options
   const unknowns = dedupeUnknowns([...packet.unknowns, ...cross.unknowns]);
   const fullPacket: ContextPacket = { ...packet, unknowns };
   const fingerprint = fingerprintOf(fullPacket);
-  const request = buildProviderRequest(fullPacket, cross.findings, userText);
+  const request = buildProviderRequest(fullPacket, cross.findings, redactKnownNames(state, userText));
   const packetChars = JSON.stringify(request).length + LIFE_REASONING_SYSTEM_INSTRUCTION.length;
 
   const base = (mode: ReasoningResult['mode'], fallbackReason: ReasoningResult['fallbackReason'], violations: string[], headline: string, statements: Statement[]): ReasoningResult => ({

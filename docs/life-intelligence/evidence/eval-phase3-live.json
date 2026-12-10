@@ -1,0 +1,18 @@
+{
+  "generatedFor": "feature/life-intelligence-phase3 · WP12 live Gemini evaluation",
+  "runAt": "2026-12-10",
+  "command": "node --import ./tests/support/register-ts.mjs tests/life-intelligence/evaluateHeldout.mjs --live",
+  "environment": {
+    "LIFE_INTELLIGENCE_EVAL_GEMINI_API_KEY": "not set (process, User and Machine scope checked; value never read)",
+    "LIVE_SPEND_CEILING_USD": "not set",
+    "productionKeySubstituted": false
+  },
+  "live": {
+    "source": "live",
+    "status": "BLOCKED",
+    "reason": "LIFE_INTELLIGENCE_EVAL_GEMINI_API_KEY is not set. Per OD-LI-04 condition 9 the Production key is not substituted; no request was made.",
+    "model": "gemini-3.8-flash (adapter default)",
+    "requests": 0
+  },
+  "separation": "This file holds ONLY the real-provider record. Deterministic and mock results are in eval-phase3-heldout-wp8.json and eval-phase3-p3-wp8.json and are never merged with it."
+}

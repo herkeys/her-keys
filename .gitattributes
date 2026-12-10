@@ -69,3 +69,6 @@ supabase/migrations/20261113203431_provider_write_guard_definer.sql text eol=lf
 supabase/migrations/20261114020529_account_deletion_recovery_delivery.sql text eol=lf
 supabase/migrations/20261118040247_explicit_server_table_denials.sql text eol=lf
 supabase/migrations/20261118042005_premium_deactivated_denial.sql text eol=lf
+# Life Intelligence Phase III WP9 (local-only additive migrations).
+supabase/migrations/20261210090000_li03_capacity_meal_effort.sql text eol=lf
+supabase/migrations/20261210091000_li03_pattern_ledger.sql text eol=lf

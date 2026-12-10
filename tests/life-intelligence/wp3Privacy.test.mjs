@@ -9,7 +9,7 @@ import { describe, test } from 'node:test';
 import { reasonAboutLife } from '../../src/domain/intelligence/lifeReasoning.ts';
 import { validateProviderAnswer } from '../../src/domain/intelligence/reasoningContract.ts';
 import { ATTRIBUTE_RULES, MAX_REQUEST_BYTES, parseReasoningRequest, screenText, validateAnswer } from '../../supabase/functions/_shared/lifeIntelligence/contract.ts';
-import { EXPERIMENT_MODE, handleLifeReasoning } from '../../supabase/functions/_shared/lifeIntelligence/handler.ts';
+import { EXPERIMENT_MODE, handleLifeReasoning, sha256Hex } from '../../supabase/functions/_shared/lifeIntelligence/handler.ts';
 import { faithfulAnswer, providers } from './providers.mjs';
 import { ALL_SCENARIOS, NOW, privacyHeavy, promptInjection } from './scenarios.mjs';
 
@@ -184,7 +184,10 @@ function deps(over = {}) {
       configured: () => true,
       async extract({ user }) { calls.provider += 1; return { ok: true, text: JSON.stringify(faithfulAnswer(JSON.parse(user))), tokens: { input: 900, output: 200 } }; },
     },
-    budget: { count: async () => calls.recorded, record: async () => { calls.recorded += 1; }, maxPerDay: 5 },
+    // Phase III WP8 ports: an atomic reservation budget (2 calls per request), enforceable spend, registered synthetic content.
+    budget: { reserve: (id, n) => (calls.recorded + 1 > 5 ? false : ((calls.recorded += 1), true)), settle: () => {} },
+    spend: { ceilingUsd: 5, inputUsdPerMTok: 0.5, outputUsdPerMTok: 3 },
+    syntheticDigests: REGISTERED,
     nowMs: () => (now += 7),
     log: (e) => logs.push(e),
     newRequestId: () => 'req-1',
@@ -192,9 +195,11 @@ function deps(over = {}) {
   };
   return { d, calls, logs };
 }
+const REGISTERED = new Set();
+async function register(body) { REGISTERED.add(await sha256Hex(typeof body === 'string' ? body : JSON.stringify(body))); return body; }
 async function run(over, request, account = ACCOUNT) {
   const ctx = deps(over);
-  const body = request === undefined ? (await captured(privacyHeavy)).request : request;
+  const body = await register(request === undefined ? (await captured(privacyHeavy)).request : request);
   const res = await handleLifeReasoning(ctx.d, account, async () => { ctx.calls.body += 1; return typeof body === 'string' ? body : JSON.stringify(body); });
   return { res, ...ctx };
 }
@@ -252,7 +257,7 @@ describe('the experimental endpoint fails closed', () => {
 
   test('the per-account evaluation ceiling stops calls', async () => {
     const ctx = deps();
-    const body = JSON.stringify((await captured(privacyHeavy)).request);
+    const body = await register(JSON.stringify((await captured(privacyHeavy)).request));
     const statuses = [];
     for (let i = 0; i < 7; i += 1) statuses.push((await handleLifeReasoning(ctx.d, ACCOUNT, async () => body)).status);
     assert.deepEqual(statuses, [200, 200, 200, 200, 200, 429, 429]);

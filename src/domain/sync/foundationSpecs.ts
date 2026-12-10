@@ -74,6 +74,18 @@ export const F11_REBUILD_MIGRATION = '20260922182000_f11_rebuild_focus.sql';
 /** HK-FEATURE-13 (People OS): an ADDITIVE migration; the shipping migration is never regenerated for these kinds. */
 export const F13_PEOPLE_MIGRATION = '20260922200000_f13_people_os.sql';
 
+/** Phase III WP9 rules on the columns COLUMN_EXTENSIONS adds (hand-written in the LI03 migrations, held to these by a test). */
+export const LI03_CAPACITY_CHECKS: ReadonlyArray<readonly [string, string]> = [
+  ['work_window_check', `(work_start_minutes IS NULL) = (work_end_minutes IS NULL) AND (work_start_minutes IS NULL OR (work_start_minutes >= 0 AND work_end_minutes <= 1440 AND work_start_minutes < work_end_minutes))`],
+  ['preferred_load_check', `preferred_daily_load_minutes IS NULL OR (preferred_daily_load_minutes >= 0 AND preferred_daily_load_minutes <= 1440)`],
+  ['weekday_capacity_check', `weekday_capacity_minutes IS NULL OR (cardinality(weekday_capacity_minutes) = 7 AND array_position(weekday_capacity_minutes, NULL) IS NULL AND 0 <= ALL (weekday_capacity_minutes) AND 1440 >= ALL (weekday_capacity_minutes))`],
+];
+export const LI03_PATTERN_CHECKS: ReadonlyArray<readonly [string, string]> = [
+  ['kept_free_check', `minutes_kept_free IS NULL OR (minutes_kept_free >= 0 AND minutes_kept_free <= 240 AND status IN ('confirmed','retired'))`],
+  ['evidence_check', `(evidence_weeks IS NULL OR evidence_weeks BETWEEN 0 AND 52) AND (evidence_weeks_observed IS NULL OR evidence_weeks_observed BETWEEN 0 AND 52) AND (evidence_weeks IS NULL OR evidence_weeks_observed IS NULL OR evidence_weeks <= evidence_weeks_observed)`],
+  ['review_status_check', `review_status IS NULL OR (review_status = ANY (ARRAY['none','needs_review']) AND (review_status = 'none' OR status = 'confirmed'))`],
+];
+
 /** The migration file that carries a kind's generated DDL. */
 export const migrationOf = (spec: Pick<FoundationSpec, 'migration'>): string => spec.migration ?? SHIPPING_MIGRATION;
 export type FoundationKind = (typeof FOUNDATION_KIND_NAMES)[number];
@@ -665,8 +677,14 @@ export const FOUNDATION_SPECS: readonly FoundationSpec[] = [
       { local: 'dayStartMinutes', col: 'day_start_minutes', type: 'int', nullable: true },
       { local: 'dayEndMinutes', col: 'day_end_minutes', type: 'int', nullable: true },
       { local: 'transitionBufferMinutes', col: 'transition_buffer_minutes', type: 'int', nullable: true },
+      // Phase III WP9 (LI03_CAPACITY, COLUMN_EXTENSIONS below): added by 20261210090000_li03_capacity_meal_effort.sql.
+      { local: 'workStartMinutes', col: 'work_start_minutes', type: 'int', nullable: true },
+      { local: 'workEndMinutes', col: 'work_end_minutes', type: 'int', nullable: true },
+      { local: 'preferredDailyLoadMinutes', col: 'preferred_daily_load_minutes', type: 'int', nullable: true },
+      { local: 'weekdayCapacityMinutes', col: 'weekday_capacity_minutes', type: 'smallints', nullable: true },
     ],
-    updatable: ['day_start_minutes', 'day_end_minutes', 'transition_buffer_minutes', 'confidence', 'origin_updated_at'],
+    updatable: ['day_start_minutes', 'day_end_minutes', 'transition_buffer_minutes', 'confidence', 'origin_updated_at',
+      'work_start_minutes', 'work_end_minutes', 'preferred_daily_load_minutes', 'weekday_capacity_minutes'],
     // A household has one capacity profile per person, so it is a singleton by constraint.
     uniques: [['owner_key', `(household_id, profile_id)`]],
     checks: [
@@ -674,6 +692,7 @@ export const FOUNDATION_SPECS: readonly FoundationSpec[] = [
       ['end_check', `day_end_minutes IS NULL OR (day_end_minutes >= 1 AND day_end_minutes <= 1440)`],
       ['buffer_check', `transition_buffer_minutes IS NULL OR (transition_buffer_minutes >= 0 AND transition_buffer_minutes <= 240)`],
       ['window_check', `day_start_minutes IS NULL OR day_end_minutes IS NULL OR day_start_minutes < day_end_minutes`],
+      ...LI03_CAPACITY_CHECKS,
     ],
   },
 
@@ -689,8 +708,15 @@ export const FOUNDATION_SPECS: readonly FoundationSpec[] = [
       { local: 'status', col: 'status', type: 'text' },
       { local: 'firstObservedOn', col: 'first_observed_on', type: 'date' },
       { local: 'lastObservedOn', col: 'last_observed_on', type: 'date' },
+      // Phase III WP9 (LI03_PATTERN, COLUMN_EXTENSIONS below): the owner-private pattern ledger, 20261210091000_li03_pattern_ledger.sql.
+      { local: 'minutesKeptFree', col: 'minutes_kept_free', type: 'int', nullable: true },
+      { local: 'decidedOn', col: 'decided_on', type: 'date', nullable: true },
+      { local: 'evidenceWeeks', col: 'evidence_weeks', type: 'int', nullable: true },
+      { local: 'evidenceWeeksObserved', col: 'evidence_weeks_observed', type: 'int', nullable: true },
+      { local: 'reviewStatus', col: 'review_status', type: 'text', nullable: true },
     ],
-    updatable: ['status', 'weekday', 'time_bucket', 'last_observed_on', 'confidence', 'origin_updated_at'],
+    updatable: ['status', 'weekday', 'time_bucket', 'last_observed_on', 'confidence', 'origin_updated_at',
+      'minutes_kept_free', 'decided_on', 'evidence_weeks', 'evidence_weeks_observed', 'review_status'],
     checks: [
       ['kind_check', `kind = ANY (ARRAY['routine','deferral','energy','preference','reliability','timing'])`],
       ['weekday_check', `weekday IS NULL OR (weekday >= 0 AND weekday <= 6)`],
@@ -701,6 +727,7 @@ export const FOUNDATION_SPECS: readonly FoundationSpec[] = [
       ['inference_check', `producer = 'ai-inference'`],
       ['confirmed_check', `status <> 'confirmed' OR confidence = 'established'`],
       ['established_check', `confidence <> 'established' OR status IN ('confirmed','retired')`],
+      ...LI03_PATTERN_CHECKS,
     ],
   },
 
@@ -905,8 +932,49 @@ export const PER_OWNER_UNIQUENESS: ReadonlyArray<{ kind: FoundationKind; name: s
   { kind: 'systemStep', name: 'system_steps_system_position_key', columns: 'system_id, profile_id, position' },
 ];
 
-/** A spec exactly as the migration that CREATED its table created it: every later `RefExtension` taken back out. */
+/**
+ * Scalar columns an ADDITIVE migration added to a table an EARLIER migration created (Life Intelligence Phase III WP9). Like
+ * `RefExtension`: the spec describes the table as it is NOW (so sync carries the columns), `specAsCreated` takes them back out
+ * (so the creating migration is never regenerated), and the additive migration that adds them is HAND-WRITTEN, where it is
+ * reviewed — the columns, their CHECKs and their column-level INSERT/UPDATE grants. `tests/life-intelligence/wp9Migrations.test.mjs`
+ * holds each migration to this list.
+ */
+export interface ColumnExtension {
+  migration: string;
+  kind: FoundationKind;
+  columns: readonly string[];
+  checks: readonly string[];
+}
+
+export const LI03_CAPACITY_MIGRATION = '20261210090000_li03_capacity_meal_effort.sql';
+export const LI03_PATTERN_MIGRATION = '20261210091000_li03_pattern_ledger.sql';
+
+export const COLUMN_EXTENSIONS: readonly ColumnExtension[] = [
+  {
+    migration: LI03_CAPACITY_MIGRATION, kind: 'capacity',
+    columns: ['work_start_minutes', 'work_end_minutes', 'preferred_daily_load_minutes', 'weekday_capacity_minutes'],
+    checks: LI03_CAPACITY_CHECKS.map(([name]) => name),
+  },
+  {
+    migration: LI03_PATTERN_MIGRATION, kind: 'pattern',
+    columns: ['minutes_kept_free', 'decided_on', 'evidence_weeks', 'evidence_weeks_observed', 'review_status'],
+    checks: LI03_PATTERN_CHECKS.map(([name]) => name),
+  },
+];
+
+/** A spec exactly as the migration that CREATED its table created it: every later `RefExtension` and `ColumnExtension` taken back out. */
 export function specAsCreated(spec: FoundationSpec): FoundationSpec {
+  const columnExtensions = COLUMN_EXTENSIONS.filter((ext) => ext.kind === spec.kind);
+  if (columnExtensions.length > 0) {
+    const cols = new Set(columnExtensions.flatMap((ext) => ext.columns));
+    const checks = new Set(columnExtensions.flatMap((ext) => ext.checks));
+    spec = {
+      ...spec,
+      fields: spec.fields.filter((f) => !('col' in f) || !cols.has(f.col)),
+      updatable: spec.updatable.filter((c) => !cols.has(c)),
+      checks: spec.checks?.filter(([name]) => !checks.has(name)),
+    };
+  }
   const extensions = REF_EXTENSIONS.filter((ext) => ext.kind === spec.kind);
   if (extensions.length === 0) return spec;
   const createdCheck = new Map(extensions.flatMap((ext) => ext.createdChecks.map(([name, body]) => [name, body] as const)));

@@ -309,10 +309,16 @@ describe('what crosses the account boundary', () => {
     await add(a, { title: 'Peanut noodles', date: TUESDAY, slot: 'dinner' });
     await a.settle();
     const [row] = cloud.table(MEALS);
+    // Life Intelligence Phase III WP9 (documented allow-list expansion): Migration A adds exactly three meal columns,
+    // cleanup_minutes, effort_source and prep_task_id. None carries free text (two numbers-or-null and an enum), and a meal
+    // she has not given them pushes them as null; the assertions below require that, and the title check is unchanged.
     assert.deepEqual(pushedKeys(row), [
-      'category_id', 'confidence', 'energy_demand', 'household_id', 'local_id', 'meal_date', 'meal_slot', 'owner_profile_id',
-      'prep_minutes', 'producer', 'scope', 'source_artifact_id', 'status', 'title',
+      'category_id', 'cleanup_minutes', 'confidence', 'effort_source', 'energy_demand', 'household_id', 'local_id', 'meal_date', 'meal_slot', 'owner_profile_id',
+      'prep_minutes', 'prep_task_id', 'producer', 'scope', 'source_artifact_id', 'status', 'title',
     ]);
+    assert.equal(row.cleanup_minutes, null, 'no cleanup time is claimed');
+    assert.equal(row.effort_source, null, 'no effort source is claimed');
+    assert.equal(row.prep_task_id, null, 'no preparation task is linked');
     assert.equal(row.prep_minutes, null, 'no prep time is claimed');
     assert.equal(row.energy_demand, null, 'no easy or hard claim is made');
     assert.equal(row.confidence, null);
