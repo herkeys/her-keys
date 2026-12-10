@@ -1,6 +1,8 @@
-import { loadTierForBuffer } from '../../../domain/loadThresholds';
+import { loadTierForBufferWith } from '../../../domain/loadThresholds';
 import type { LocalDate } from '../../../domain/logicalDay';
 import type { AppState } from '../../../domain/state';
+import { dailyLoadOptionsFor } from '../../../domain/dailyLoadContext';
+import { capacityWindowFor } from '../../../domain/structure';
 import { actionAvailability } from './actions';
 import { assessFoundation, capacityStateOf, dedupeMissing, estimatedDurationsOf, takesPartInCapacity } from './capacity';
 import { collectDayItems } from './collect';
@@ -57,7 +59,9 @@ export function projectCalendarDay({ state, date, today, nowMs, includeActions =
     return { ...base, conflicts: [], narrowTransitions: [], unplacedItems: [], openWindows: [], capacityState: null, unknownStates: [], availableActions };
   }
 
-  const window = capacityWindowIn(frame);
+  const householdWindow = capacityWindowFor(state);
+  const requiredBuffer = householdWindow.transitionBufferMinutes;
+  const window = capacityWindowIn(frame, householdWindow);
   const nowMinute = mode === 'today' ? minuteOf(frame, nowMs) : null;
   const unions = occupiedUnions(timed);
   const transitions = transitionsOf(timed);
@@ -76,7 +80,7 @@ export function projectCalendarDay({ state, date, today, nowMs, includeActions =
     );
   const unplacedItems: UnplacedItem[] = placements.map((placement) => placement.unplaced);
 
-  const issues = assessFoundation(items, date);
+  const issues = assessFoundation(items, date, dailyLoadOptionsFor(state, date));
   const conflicts = buildConflicts({ items, timed, issues, transitions, placements, mode });
 
   // What was NOT known. Durations of tasks that take part in the day's capacity (overdue ones do not), unknown travel
@@ -98,11 +102,11 @@ export function projectCalendarDay({ state, date, today, nowMs, includeActions =
 
   // Trustworthy open time: certain (no missing travel/duration at either edge) and open by the foundation's own tiering.
   const openWindows: OpenWindow[] = gapsWithin(unions, Math.max(window.startMinute, nowMinute ?? window.startMinute), window.endMinute)
-    .filter((gap) => !gap.uncertain && loadTierForBuffer(gap.lengthMinutes) === 'open')
+    .filter((gap) => !gap.uncertain && loadTierForBufferWith(gap.lengthMinutes, requiredBuffer) === 'open')
     .map((gap) => ({ startMinute: gap.startMinute, endMinute: gap.endMinute, lengthMinutes: gap.lengthMinutes }));
 
   const narrowTransitions: NarrowTransition[] = transitions
-    .filter((transition) => transition.slackMinutes >= 0 && loadTierForBuffer(transition.slackMinutes) !== 'open')
+    .filter((transition) => transition.slackMinutes >= 0 && loadTierForBufferWith(transition.slackMinutes, requiredBuffer) !== 'open')
     .map((transition) => ({
       before: evidenceOf(transition.before),
       after: evidenceOf(transition.after),
@@ -111,7 +115,7 @@ export function projectCalendarDay({ state, date, today, nowMs, includeActions =
       estimatedTasks: transition.estimatedTasks,
       storedTransitionMinutes: transition.storedMinutes,
       slackMinutes: transition.slackMinutes,
-      tier: loadTierForBuffer(transition.slackMinutes),
+      tier: loadTierForBufferWith(transition.slackMinutes, requiredBuffer),
     }));
 
   return {

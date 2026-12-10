@@ -1,4 +1,4 @@
-import { assessDailyLoadIssues, type DailyLoadIssue, type DailyLoadIssues } from '../../../domain/dailyLoadIssues';
+import { assessDailyLoadIssues, type DailyLoadIssue, type DailyLoadIssues, type DailyLoadOptions } from '../../../domain/dailyLoadIssues';
 import { computeDailyLoad } from '../../daily-load/computeDailyLoad';
 import type { CalendarEventItem, TaskItem } from '../../../types';
 import { isEstimatedBasis } from './durationBasis';
@@ -54,9 +54,9 @@ export function foundationDayOf(items: DayItem[], date: string): { events: Calen
   return { events, tasks };
 }
 
-export function assessFoundation(items: DayItem[], date: string): DailyLoadIssues {
+export function assessFoundation(items: DayItem[], date: string, options?: DailyLoadOptions): DailyLoadIssues {
   const { events, tasks } = foundationDayOf(items, date);
-  return assessDailyLoadIssues(events, tasks, computeDailyLoad(events, tasks));
+  return assessDailyLoadIssues(events, tasks, computeDailyLoad(events, tasks), options);
 }
 
 function evidenceRefsOf(primary: DailyLoadIssue | null): EvidenceRef[] {

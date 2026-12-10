@@ -138,6 +138,7 @@ export const FINDING_CODES = [
   'admin_renewal_unplanned',
   'dependency_unresolved',
   'external_calendar_conflict',
+  'deadline_cluster',
 ] as const;
 export type FindingCode = (typeof FINDING_CODES)[number];
 

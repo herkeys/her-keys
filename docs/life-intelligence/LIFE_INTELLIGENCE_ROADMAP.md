@@ -22,7 +22,9 @@ Ordered by mental-load reduction per unit of risk. Each phase is releasable on i
 | 8 | **Systems × delegation reliability** | Responsibility outcome history informs "ask Dana again?" | Phase 7 | Medium |
 | 9 | **Weather on outdoor events** | One attribute on events she marks outdoor | Phase 1 | Low |
 
-## Open owner decisions
+## Owner decisions
+
+OD-LI-01 to OD-LI-06 were decided in the Phase II authorization. See `DECISION_REGISTER.md` for each decision and all its conditions. The table below is the original Phase I wording of the questions.
 
 | ID | Decision | Why it's yours |
 |---|---|---|

@@ -54,10 +54,13 @@ function repeatedHourIn(startMs: number, endMs: number, timeZone: string): { sta
 export const minuteOf = (frame: DayFrame, ms: number): number => (ms - frame.startMs) / MINUTE_MS;
 
 /** The household's usable day (the foundation's capacity window), in elapsed minutes of this frame. */
-export function capacityWindowIn(frame: DayFrame): { startMinute: number; endMinute: number } {
+export function capacityWindowIn(
+  frame: DayFrame,
+  window: { dayStartMinutes: number; dayEndMinutes: number } = { dayStartMinutes: CAPACITY_DAY_START_MINUTES, dayEndMinutes: CAPACITY_DAY_END_MINUTES }
+): { startMinute: number; endMinute: number } {
   return {
-    startMinute: minuteOf(frame, zonedTimeToEpochMs(frame.date, CAPACITY_DAY_START_MINUTES, frame.timeZone)),
-    endMinute: minuteOf(frame, zonedTimeToEpochMs(frame.date, CAPACITY_DAY_END_MINUTES, frame.timeZone)),
+    startMinute: minuteOf(frame, zonedTimeToEpochMs(frame.date, window.dayStartMinutes, frame.timeZone)),
+    endMinute: minuteOf(frame, zonedTimeToEpochMs(frame.date, window.dayEndMinutes, frame.timeZone)),
   };
 }
 

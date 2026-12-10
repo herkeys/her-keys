@@ -3,6 +3,7 @@ import { commitmentFacetsOf } from '../../../domain/foundation/commitment';
 import { addDays, epochMsOf, zonedTimeToEpochMs, type LocalDate } from '../../../domain/logicalDay';
 import { projectStateDay } from '../../../domain/projectDay';
 import { assessDailyLoadIssues } from '../../../domain/dailyLoadIssues';
+import { dailyLoadOptionsFor } from '../../../domain/dailyLoadContext';
 import type { AppState } from '../../../domain/state';
 import { tomorrowPreview } from '../../../domain/tomorrowPreview';
 import { computeDailyLoad } from '../../daily-load/computeDailyLoad';
@@ -86,7 +87,7 @@ export function upcomingSection(state: AppState, nowMs: number, today: LocalDate
 
   // 2 — tomorrow's timing, in the preview's own words
   const day = projectStateDay(state, tomorrow);
-  const issues = assessDailyLoadIssues(day.events, day.tasks, computeDailyLoad(day.events, day.tasks));
+  const issues = assessDailyLoadIssues(day.events, day.tasks, computeDailyLoad(day.events, day.tasks), dailyLoadOptionsFor(state, tomorrow));
   if (issues.overlaps.length > 0 || issues.transitionConflict !== null) {
     return { kind: 'tomorrow_timing', statement: tomorrowPreview(state, { nowMs, today, createId: () => '' }).headline, ref: null, route: null, source: null };
   }

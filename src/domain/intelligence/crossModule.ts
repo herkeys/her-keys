@@ -269,6 +269,33 @@ export function reasonAcrossModules(state: AppState, packet: ContextPacket, refs
     }
   }
 
+  // 3b. Several deadlines landing together (OD-LI-05): three or more open tasks due inside two consecutive days within the
+  // next week, at least one with no time set aside. One finding for the cluster, not one per task.
+  if (packet.objective === 'week_ahead' || packet.objective === 'month_ahead') {
+    const due = facts
+      .filter((x) => x.kind === 'task' && attr(x, 'due') !== null)
+      .map((x) => ({ f: x, due: attr(x, 'due')! }))
+      .filter((x) => x.due >= horizon.start && daysBetween(packet.today, x.due) <= 7)
+      .sort((a, b) => a.due.localeCompare(b.due) || a.f.ref.localeCompare(b.f.ref));
+    for (let i = 0; i < due.length; i++) {
+      const until = addDays(due[i].due, 1);
+      const group = due.filter((x) => x.due >= due[i].due && x.due <= until);
+      if (group.length < 3 || !group.some((x) => attr(x.f, 'plan') === 'unplanned')) continue;
+      const refsInGroup = group.slice(0, 6).map((x) => x.f.ref);
+      all.push(
+        finding(
+          'deadline_cluster',
+          'important',
+          refsInGroup,
+          `${group.length} things are due between ${due[i].due} and ${until}: ${refsInGroup.map((r) => `[${r}]`).join(', ')}.`,
+          'Seeing them together now leaves room to choose the order, instead of meeting them all at once.',
+          decide(null)
+        )
+      );
+      break;
+    }
+  }
+
   // 4. Dependencies: due soon but still waiting on something.
   for (const f of facts.filter((x) => x.kind === 'task')) {
     const target = canonical(refs, f.ref);

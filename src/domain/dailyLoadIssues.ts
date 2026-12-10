@@ -3,11 +3,13 @@ import {
   listTransitionGaps,
   rankMoveCandidates,
   REQUIRED_TRANSITION_BUFFER_MINUTES,
+  bufferPhrase,
   shortfallReason,
+  type BufferSource,
   type TransitionGap,
 } from '../features/daily-load/computeDailyLoad';
 import type { CalendarEventItem, CommitmentType, DailyLoadAssessment, DailyLoadRecommendation, TaskItem } from '../types';
-import { loadTierForBuffer, type LoadTier } from './loadThresholds';
+import { loadTierForBufferWith, type LoadTier } from './loadThresholds';
 
 /**
  * Real-life issue detection, layered on top of `computeDailyLoad`. Vocabulary
@@ -22,6 +24,38 @@ import { loadTierForBuffer, type LoadTier } from './loadThresholds';
 /** The household's usable day, for capacity math only — a fixed, documented, tested boundary, not a per-item guess. */
 export const CAPACITY_DAY_START_MINUTES = 6 * 60;
 export const CAPACITY_DAY_END_MINUTES = 22 * 60;
+
+/**
+ * OD-LI-02: the household's own capacity, as an INPUT to the one Daily Load reasoning (not a second implementation). Every field
+ * is optional and every default is the product constant, so a household with no capacity profile gets exactly the verdicts it
+ * got before. Built by `dailyLoadOptionsFor` (domain/dailyLoadContext.ts) from canonical state.
+ */
+export interface DailyLoadOptions {
+  window?: { dayStartMinutes: number; dayEndMinutes: number; transitionBufferMinutes: number };
+  /** Whose transition buffer this is, for copy only. */
+  bufferSource?: BufferSource;
+  /**
+   * Household work she entered that is not a task (meal preparation on a planned meal). It counts as demand, is never a
+   * drop candidate, and is never estimated: zero unless she entered minutes.
+   */
+  householdWorkMinutes?: number;
+  /**
+   * Read-only busy time from a connected calendar, already de-duplicated against her own events (WP2 calendar normalization).
+   * It reduces available time and nothing else: it is never an overlap, a move candidate or a canonical event. Today passes
+   * none; only the shared intelligence layer does, when she has connected a calendar.
+   */
+  readOnlyBusy?: Array<{ startMinutes: number; endMinutes: number }>;
+}
+
+function resolved(options: DailyLoadOptions | undefined) {
+  return {
+    start: options?.window?.dayStartMinutes ?? CAPACITY_DAY_START_MINUTES,
+    end: options?.window?.dayEndMinutes ?? CAPACITY_DAY_END_MINUTES,
+    required: options?.window?.transitionBufferMinutes ?? REQUIRED_TRANSITION_BUFFER_MINUTES,
+    source: options?.bufferSource ?? ('default' as BufferSource),
+    householdWork: Math.max(0, options?.householdWorkMinutes ?? 0),
+  };
+}
 
 export interface DirectOverlapIssue {
   kind: 'overlap';
@@ -153,10 +187,13 @@ function travelFootprint(before: CalendarEventItem, after: CalendarEventItem): n
 export function detectTransitionIssues(
   events: CalendarEventItem[],
   assessment: DailyLoadAssessment,
-  tasks: TaskItem[] = []
+  tasks: TaskItem[] = [],
+  options?: DailyLoadOptions
 ): Array<TransitionConflictIssue | TightWindowIssue> {
   const issues: Array<TransitionConflictIssue | TightWindowIssue> = [];
   const { gap } = assessment;
+  const { required } = resolved(options);
+  const loadTierForBuffer = (buffer: number) => loadTierForBufferWith(buffer, required);
 
   if (gap) {
     const rawTier = loadTierForBuffer(assessment.bufferMinutes);
@@ -167,11 +204,11 @@ export function detectTransitionIssues(
         source: 'raw',
         ...shared,
         bufferMinutes: assessment.bufferMinutes,
-        requiredBufferMinutes: assessment.requiredBufferMinutes,
+        requiredBufferMinutes: required,
         travelMinutesUsed: 0,
       });
     } else if (rawTier === 'tight') {
-      issues.push({ kind: 'tight_window', ...shared, bufferMinutes: assessment.bufferMinutes, requiredBufferMinutes: assessment.requiredBufferMinutes });
+      issues.push({ kind: 'tight_window', ...shared, bufferMinutes: assessment.bufferMinutes, requiredBufferMinutes: required });
     }
   }
 
@@ -193,7 +230,7 @@ export function detectTransitionIssues(
       afterEventId: worst.gap.after.id,
       afterTitle: worst.gap.after.title,
       bufferMinutes: worst.bufferMinutes,
-      requiredBufferMinutes: REQUIRED_TRANSITION_BUFFER_MINUTES,
+      requiredBufferMinutes: required,
       travelMinutesUsed: worst.travelMinutesUsed,
     });
   }
@@ -233,22 +270,32 @@ function coveredMinutes(intervals: Array<[number, number]>, start: number, end: 
  * or shorten. When the pressure is real but nothing qualifies, the issue is
  * still reported — as a notice with nothing to act on automatically.
  */
-export function detectCapacityPressure(events: CalendarEventItem[], tasks: TaskItem[]): CapacityPressureIssue | null {
-  const dayWindowMinutes = CAPACITY_DAY_END_MINUTES - CAPACITY_DAY_START_MINUTES;
-
+/** The one capacity arithmetic: what the day has left, and what is asked of it. Shared by every reader (no second copy). */
+export function capacityArithmetic(
+  events: CalendarEventItem[],
+  tasks: TaskItem[],
+  options?: DailyLoadOptions
+): { availableMinutes: number; neededMinutes: number } {
+  const { start, end, householdWork } = resolved(options);
   const scheduledMinutes = coveredMinutes(
-    events.map((event): [number, number] => [event.startMinutes, event.endMinutes]),
-    CAPACITY_DAY_START_MINUTES,
-    CAPACITY_DAY_END_MINUTES
+    [
+      ...events.map((event): [number, number] => [event.startMinutes, event.endMinutes]),
+      ...(options?.readOnlyBusy ?? []).map((block): [number, number] => [block.startMinutes, block.endMinutes]),
+    ],
+    start,
+    end
   );
   const marginMinutes = events.reduce(
     (sum, event) => sum + (event.travelMinutesBefore ?? 0) + (event.travelMinutesAfter ?? 0) + (event.preparationMinutes ?? 0),
     0
   );
-  const availableMinutes = Math.max(0, dayWindowMinutes - scheduledMinutes - marginMinutes);
+  const neededMinutes = tasks.filter((task) => task.daysOverdue === 0).reduce((sum, task) => sum + task.durationMinutes, 0) + householdWork;
+  return { availableMinutes: Math.max(0, end - start - scheduledMinutes - marginMinutes), neededMinutes };
+}
 
+export function detectCapacityPressure(events: CalendarEventItem[], tasks: TaskItem[], options?: DailyLoadOptions): CapacityPressureIssue | null {
+  const { availableMinutes, neededMinutes } = capacityArithmetic(events, tasks, options);
   const demand = tasks.filter((task) => task.daysOverdue === 0);
-  const neededMinutes = demand.reduce((sum, task) => sum + task.durationMinutes, 0);
   const pressureMinutes = neededMinutes - availableMinutes;
   if (pressureMinutes <= 0) return null;
 
@@ -293,16 +340,18 @@ export interface TransitionFocus {
   movableEventIds: string[];
 }
 
-function travelReason(bufferMinutes: number, travelMinutes: number): string {
-  const shortfall = REQUIRED_TRANSITION_BUFFER_MINUTES - bufferMinutes;
-  return `Counting the ${travelMinutes} minutes of travel and preparation you entered, ${bufferMinutes} minutes is ${shortfall} short of the ${REQUIRED_TRANSITION_BUFFER_MINUTES} Her Keys allows by default to get there unrushed.`;
+function travelReason(bufferMinutes: number, travelMinutes: number, required: number, source: BufferSource): string {
+  const shortfall = required - bufferMinutes;
+  return `Counting the ${travelMinutes} minutes of travel and preparation you entered, ${bufferMinutes} minutes is ${shortfall} short of ${bufferPhrase(required, source)} to get there unrushed.`;
 }
 
 function transitionFocusFor(
   events: CalendarEventItem[],
   tasks: TaskItem[],
-  issue: TransitionConflictIssue | TightWindowIssue
+  issue: TransitionConflictIssue | TightWindowIssue,
+  options?: DailyLoadOptions
 ): TransitionFocus | null {
+  const { required, source } = resolved(options);
   const gap = listTransitionGaps(events, tasks).find(
     (candidate) => candidate.before.id === issue.beforeEventId && candidate.after.id === issue.afterEventId
   );
@@ -310,8 +359,8 @@ function transitionFocusFor(
 
   const reason =
     issue.kind === 'transition_conflict' && issue.source === 'travel_aware'
-      ? travelReason(issue.bufferMinutes, issue.travelMinutesUsed)
-      : shortfallReason(issue.bufferMinutes);
+      ? travelReason(issue.bufferMinutes, issue.travelMinutesUsed, required, source)
+      : shortfallReason(issue.bufferMinutes, required, source);
 
   // Moving one event only widens the window if no other event shares that edge.
   const soleEdge = (event: CalendarEventItem, edge: 'start' | 'end') =>
@@ -328,7 +377,7 @@ function transitionFocusFor(
     issue,
     windowStartMinutes: gap.windowStart,
     windowEndMinutes: gap.windowEnd,
-    candidates: rankMoveCandidates(gap, issue.bufferMinutes, reason),
+    candidates: rankMoveCandidates(gap, issue.bufferMinutes, reason, required),
     movableEventIds,
   };
 }
@@ -346,18 +395,23 @@ export interface DailyLoadIssues {
 }
 
 /** The single verdict Today shows. Everything else detected is still available for tests, but only `primary` is ever surfaced as "the" issue — Her Keys shows one thing at a time. */
-export function assessDailyLoadIssues(events: CalendarEventItem[], tasks: TaskItem[], assessment: DailyLoadAssessment): DailyLoadIssues {
+export function assessDailyLoadIssues(
+  events: CalendarEventItem[],
+  tasks: TaskItem[],
+  assessment: DailyLoadAssessment,
+  options?: DailyLoadOptions
+): DailyLoadIssues {
   const overlaps = detectOverlaps(events);
-  const transitions = detectTransitionIssues(events, assessment, tasks);
+  const transitions = detectTransitionIssues(events, assessment, tasks, options);
   const transitionConflict = transitions.find((issue): issue is TransitionConflictIssue => issue.kind === 'transition_conflict') ?? null;
   const tightWindow = transitions.find((issue): issue is TightWindowIssue => issue.kind === 'tight_window') ?? null;
-  const capacityPressure = detectCapacityPressure(events, tasks);
+  const capacityPressure = detectCapacityPressure(events, tasks, options);
   const overdue = detectOverdueTasks(tasks);
 
   const primary: DailyLoadIssue | null = overlaps.at(0) ?? transitionConflict ?? capacityPressure ?? tightWindow ?? overdue.at(0) ?? null;
   const tier: LoadTier = overlaps.length > 0 || transitionConflict || capacityPressure ? 'overloaded' : tightWindow ? 'tight' : 'open';
   const focus =
-    primary && (primary.kind === 'transition_conflict' || primary.kind === 'tight_window') ? transitionFocusFor(events, tasks, primary) : null;
+    primary && (primary.kind === 'transition_conflict' || primary.kind === 'tight_window') ? transitionFocusFor(events, tasks, primary, options) : null;
 
   return { primary, tier, overlaps, transitionConflict, tightWindow, capacityPressure, overdue, focus };
 }

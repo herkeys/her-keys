@@ -2292,6 +2292,8 @@ const LATER_FEATURES = [
     branch: null,
     owned: [
       /^src\/domain\/intelligence\/[A-Za-z]+\.ts$/,
+      // Phase II WP2: the one place Daily Load reads the household's capacity profile and meal work.
+      /^src\/domain\/dailyLoadContext\.ts$/,
       /^tests\/life-intelligence\/[A-Za-z]+(?:\.test)?\.mjs$/,
       /^tests\/life-intelligence\/README\.md$/,
       /^docs\/life-intelligence\/[A-Z_]+\.md$/,
@@ -2304,6 +2306,22 @@ const LATER_FEATURES = [
     shared: [
       ['package.json', 'HK-LIFE-INTELLIGENCE-01: add the offline eval:life-intelligence script only; no dependency or version changes'],
       ['scripts-dev/meals-boundary-scan.cjs', 'Register only this Life Intelligence lane; all boundary assertions remain enforced'],
+      // Phase II WP2 (OD-LI-02): the capacity profile becomes an optional input to the ONE Daily Load reasoning. Defaults are the
+      // product constants, so a household with no profile gets identical verdicts (tests/life-intelligence/wp2DataFoundation.test.mjs).
+      ['src/domain/dailyLoadIssues.ts', 'WP2: optional DailyLoadOptions (her window, her buffer, meal work she entered, read-only busy time); one shared capacityArithmetic'],
+      ['src/features/daily-load/computeDailyLoad.ts', 'WP2: rankMoveCandidates and shortfallReason take her buffer; copy never calls her own setting a default'],
+      ['src/domain/loadThresholds.ts', 'WP2: loadTierForBufferWith keeps the 23-of-45 ratio against her buffer; identical at the default'],
+      ['src/domain/dailyLoadDecisions.ts', 'WP2: the approval boundary reads the same personalised verdict Today shows'],
+      ['src/domain/loadTier.ts', 'WP2: the shared day tier uses the household options'],
+      ['src/domain/tomorrowPreview.ts', 'WP2: tomorrow preview uses the household options'],
+      ['src/domain/premium/dailyLoadReview.ts', 'WP2: Premium review uses the shared capacity arithmetic instead of its own copy'],
+      ['src/features/today/model/todayView.ts', 'WP2: Today uses the household options'],
+      ['src/features/today/model/upcoming.ts', 'WP2: the upcoming item uses the household options'],
+      ['src/store/ScheduleContext.tsx', 'WP2: the schedule card uses the household options'],
+      ['src/features/calendar/model/capacity.ts', 'WP2: assessFoundation passes the household options through'],
+      ['src/features/calendar/model/projectCalendar.ts', 'WP2: Calendar classification, open windows and narrow transitions use her window and buffer'],
+      ['src/features/calendar/model/timeFrame.ts', 'WP2: capacityWindowIn accepts her window; defaults unchanged'],
+      ['tests/calendarValidation.test.mjs', 'WP2: Calendar guard allow-lists gain the read-only foundation names loadTierForBufferWith, DailyLoadOptions and capacityWindowFor, each with its reason; no other assertion changed'],
     ],
   },
 ];
