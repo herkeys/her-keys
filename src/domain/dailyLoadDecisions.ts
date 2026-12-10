@@ -2,6 +2,7 @@ import { computeDailyLoad } from '../features/daily-load/computeDailyLoad';
 import type { DailyLoadDecision } from '../types';
 import type { TransitionContext } from './context';
 import { assessDailyLoadIssues, type DailyLoadIssues } from './dailyLoadIssues';
+import { dailyLoadOptionsFor } from './dailyLoadContext';
 import { addDays, toInstant, type LocalDate } from './logicalDay';
 import { appendObservation, plannedDateOf } from './observations';
 import { projectStateDay } from './projectDay';
@@ -96,7 +97,7 @@ export function dailyLoadDecisionFor(state: AppState, date: LocalDate): DailyLoa
 /** Today's verdict, computed from the current facts — the only thing an approval is ever checked against. */
 export function todaysIssues(state: AppState, today: LocalDate): DailyLoadIssues {
   const day = projectStateDay(state, today);
-  return assessDailyLoadIssues(day.events, day.tasks, computeDailyLoad(day.events, day.tasks));
+  return assessDailyLoadIssues(day.events, day.tasks, computeDailyLoad(day.events, day.tasks), dailyLoadOptionsFor(state, today));
 }
 
 /** The window a timing decision is about: the verdict's transition, or the two overlapping commitments (a negative buffer). */

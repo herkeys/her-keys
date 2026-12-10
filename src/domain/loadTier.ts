@@ -1,6 +1,7 @@
 import { computeDailyLoad } from '../features/daily-load/computeDailyLoad';
 import type { DailyLoadAssessment } from '../types';
 import { assessDailyLoadIssues } from './dailyLoadIssues';
+import { dailyLoadOptionsFor } from './dailyLoadContext';
 import { loadTierForBuffer, type LoadTier } from './loadThresholds';
 import type { LocalDate } from './logicalDay';
 import { projectStateDay } from './projectDay';
@@ -25,5 +26,5 @@ export function loadTierOf(assessment: DailyLoadAssessment): LoadTier {
  */
 export function loadTierForDay(state: AppState, date: LocalDate): LoadTier {
   const day = projectStateDay(state, date);
-  return assessDailyLoadIssues(day.events, day.tasks, computeDailyLoad(day.events, day.tasks)).tier;
+  return assessDailyLoadIssues(day.events, day.tasks, computeDailyLoad(day.events, day.tasks), dailyLoadOptionsFor(state, date)).tier;
 }

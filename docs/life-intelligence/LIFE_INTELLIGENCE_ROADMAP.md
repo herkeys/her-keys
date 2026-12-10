@@ -22,7 +22,9 @@ Ordered by mental-load reduction per unit of risk. Each phase is releasable on i
 | 8 | **Systems × delegation reliability** | Responsibility outcome history informs "ask Dana again?" | Phase 7 | Medium |
 | 9 | **Weather on outdoor events** | One attribute on events she marks outdoor | Phase 1 | Low |
 
-## Open owner decisions
+## Owner decisions
+
+OD-LI-01 to OD-LI-06 were decided in the Phase II authorization. See `DECISION_REGISTER.md` for each decision and all its conditions. The table below is the original Phase I wording of the questions.
 
 | ID | Decision | Why it's yours |
 |---|---|---|
@@ -57,3 +59,41 @@ Also outside this assignment: App Store Connect and Google Play submissions, and
 - No live model call.
 - Operating Profile evolution, Systems × delegation, Goals/Rebuild/Momentum × One Move and Talk It Out × Life Inbox linking are designed or deferred, not built.
 - Weather and non-Google external sources are assessed only.
+
+---
+
+## Phase II roadmap and gap register (December 2026)
+
+| ID | Gap | Status | Next step / owner |
+|---|---|---|---|
+| LI-G03 | Meal prep never read | Closed in reasoning (WP2) | Meals UI field: product |
+| LI-G04 | Approved drop only when pressure is primary | **Closed** (WP6, OD-LI-06) | UI to offer it: product |
+| LI-G05 | Capacity profile never read | Closed (WP2) | — |
+| LI-G06 | Connected calendar ignored | Closed in the intelligence layer (WP2) | — |
+| LI-S01 | Device-only minimisation | Closed: server gate (WP3) | — |
+| LI-S02 | Consent text doesn't name cross-module assembly | Open | Management and legal: proposed text in WP3 |
+| LI-S03 | Sensitive words in a non-private label | Open | Product: categorisation guidance |
+| LI-S04 | Evaluation ceiling is per instance | Open | Provider-side spending cap before live runs |
+| LI-P2-01 | No capacity-profile UI | Open | Product |
+| LI-P2-02 | Cleanup, preferred load and weekday fields don't exist | Open | Owner: additive migration approval |
+| LI-P2-03 | Display-only tier helpers use the default buffer | Open, low | Engineering |
+| LI-P2-04 | Meal tasks can't be linked to meals | Open | Data-model decision |
+| LI-P2-05 | Pressure only above 100%; "nearly full" days not flagged | Open | **Product decision** (affects Today for everyone) |
+| LI-P2-06 | Intent phrasing misses | Open | Engineering, against a separate labelled set |
+| LI-P2-07 | Cluster and single-deadline duplicates | Closed (WP5) | — |
+| LI-P2-08 | Live Gemini evaluation | **BLOCKED** | Evaluation key and spending cap |
+| LI-P2-09 | Device, pixel and screen-reader evidence for the card | NOT VERIFIED | Device pass (iOS needs a Mac) |
+| LI-P2-10 | Card explains, has no actions | By design | UI decision (with LI-P2-13) |
+| LI-P2-11 | Durable pattern ledger | DEFERRED | Owner: migration approval |
+| LI-P2-12 | No one-tap undo of a drop | Pre-existing | Product decision |
+| LI-P2-13 | No screen offers personalised drop or pattern review | DEFERRED | UI decision |
+| LI-P2-14 | Household scope check is local; server account scope is the existing sync's | Documented | — |
+
+### Proposed sequence after Phase II
+
+1. Management: consent text (LI-S02), evaluation key (LI-P2-08), "nearly full" threshold (LI-P2-05).
+2. Live synthetic evaluation, then an intent-reader pass against a new labelled set.
+3. Additive migration: capacity fields, pattern ledger (LI-P2-02, LI-P2-11), local first.
+4. UI for drop, pattern review and capacity settings (LI-P2-01, LI-P2-13), behind the same demo-only flag.
+5. Device pass for the card and the new UI (LI-P2-09).
+6. Only then a separate decision on any real-household cohort (OD-LI-01, OD-LI-05).

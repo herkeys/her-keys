@@ -8,6 +8,7 @@ import {
   type AppliedMove,
 } from '../domain/dailyLoadDecisions';
 import { assessDailyLoadIssues, type CapacityCandidate, type DailyLoadIssues } from '../domain/dailyLoadIssues';
+import { dailyLoadOptionsFor } from '../domain/dailyLoadContext';
 import type { LoadTier } from '../domain/loadTier';
 import { projectDay } from '../domain/projectDay';
 import {
@@ -76,7 +77,8 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
     [state.events, state.tasks, state.user.timezone, today]
   );
   const assessment = useMemo(() => computeDailyLoad(day.events, day.tasks), [day]);
-  const issues = useMemo(() => assessDailyLoadIssues(day.events, day.tasks, assessment), [day, assessment]);
+  const loadOptions = useMemo(() => dailyLoadOptionsFor(state, today), [state, today]);
+  const issues = useMemo(() => assessDailyLoadIssues(day.events, day.tasks, assessment, loadOptions), [day, assessment, loadOptions]);
   const { decision, appliedMove } = useMemo(() => dailyLoadDecisionFor(state, today), [state, today]);
   const undoableMoveId = useMemo(() => undoableMove(state, today)?.id ?? null, [state, today]);
 

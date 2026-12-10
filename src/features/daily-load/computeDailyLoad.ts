@@ -74,7 +74,8 @@ export function listTransitionGaps(events: CalendarEventItem[], tasks: TaskItem[
 export function rankMoveCandidates(
   gap: TransitionGap,
   bufferMinutes: number,
-  reason: string
+  reason: string,
+  requiredBufferMinutes: number = REQUIRED_TRANSITION_BUFFER_MINUTES
 ): DailyLoadRecommendation[] {
   return gap.tasksInWindow
     .filter(isMovable)
@@ -87,15 +88,26 @@ export function rankMoveCandidates(
         reason,
         currentBufferMinutes: bufferMinutes,
         projectedBufferMinutes,
-        resolvesShortfall: projectedBufferMinutes >= REQUIRED_TRANSITION_BUFFER_MINUTES,
+        resolvesShortfall: projectedBufferMinutes >= requiredBufferMinutes,
         windowAfterTitle: gap.after.title,
       };
     });
 }
 
-export function shortfallReason(bufferMinutes: number): string {
-  const shortfall = REQUIRED_TRANSITION_BUFFER_MINUTES - bufferMinutes;
-  return `${bufferMinutes} minutes is ${shortfall} short of the ${REQUIRED_TRANSITION_BUFFER_MINUTES} Her Keys allows by default to get there unrushed.`;
+/** Whose number the buffer is: the product default, or the one she set. The copy never calls her own setting a default. */
+export type BufferSource = 'default' | 'her_setting';
+
+export function bufferPhrase(requiredBufferMinutes: number, source: BufferSource): string {
+  return source === 'her_setting' ? `the ${requiredBufferMinutes} you set` : `the ${requiredBufferMinutes} Her Keys allows by default`;
+}
+
+export function shortfallReason(
+  bufferMinutes: number,
+  requiredBufferMinutes: number = REQUIRED_TRANSITION_BUFFER_MINUTES,
+  source: BufferSource = 'default'
+): string {
+  const shortfall = requiredBufferMinutes - bufferMinutes;
+  return `${bufferMinutes} minutes is ${shortfall} short of ${bufferPhrase(requiredBufferMinutes, source)} to get there unrushed.`;
 }
 
 /**

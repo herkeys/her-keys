@@ -45,7 +45,10 @@ describe('no threshold, score or product number invented in Calendar', () => {
 
   test('the only capacity vocabulary imported is the foundation’s, by name', () => {
     const imports = model().flatMap((f) => [...read(f).matchAll(/import \{([^}]+)\} from '\.\.\/\.\.\/(?:\.\.\/domain\/(?:loadThresholds|dailyLoadIssues)|daily-load\/computeDailyLoad)'/g)].flatMap((m) => m[1].split(',').map((s) => s.trim().replace(/^type /, ''))));
-    for (const name of imports) assert.ok(['loadTierForBuffer', 'assessDailyLoadIssues', 'CAPACITY_DAY_START_MINUTES', 'CAPACITY_DAY_END_MINUTES', 'computeDailyLoad', 'REQUIRED_TRANSITION_BUFFER_MINUTES', 'LoadTier', 'DailyLoadIssues', 'DailyLoadIssue'].includes(name), name);
+    // Life Intelligence Phase II (WP2, OD-LI-02): two FOUNDATION names added deliberately. `loadTierForBufferWith` is the same tier
+    // rule against the household's own buffer (identical at the default), and `DailyLoadOptions` is the type that carries that
+    // profile into `assessDailyLoadIssues`. Calendar still invents no threshold of its own.
+    for (const name of imports) assert.ok(['loadTierForBuffer', 'loadTierForBufferWith', 'assessDailyLoadIssues', 'CAPACITY_DAY_START_MINUTES', 'CAPACITY_DAY_END_MINUTES', 'computeDailyLoad', 'REQUIRED_TRANSITION_BUFFER_MINUTES', 'LoadTier', 'DailyLoadIssues', 'DailyLoadIssue', 'DailyLoadOptions'].includes(name), name);
   });
 
   test('the view model has no field a person could read as a score, rank, grade or health', () => {
@@ -130,7 +133,9 @@ describe('Feature 03 does not run recurrence, routines or scheduling', () => {
       // itself (skipping a removed or missing event as if met). Calendar now asks the foundation where a prerequisite STANDS
       // (satisfied / pending / unavailable), so it can no longer disagree with Today or Systems. It is one read-only function:
       // nothing here adds a mutation, and `removeDependency` (the correction path) is still not Calendar's to call.
-      structure: ['standingOf'],
+      // Life Intelligence Phase II (WP2, OD-LI-02): `capacityWindowFor` added deliberately. It is a pure READ of the household's
+      // capacity profile (defaults when unset) so Calendar's window matches Today's; it mutates nothing.
+      structure: ['capacityWindowFor', 'standingOf'],
       responsibility: ['needsMePersonally'],
     });
   });

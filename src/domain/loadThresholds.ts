@@ -13,6 +13,17 @@ export type LoadTier = 'open' | 'tight' | 'overloaded';
 
 export const TIGHT_MINIMUM_BUFFER_MINUTES = 23;
 
+/**
+ * The same three tiers against HER transition buffer (OD-LI-02). The tight floor keeps the product's 23-of-45 ratio, so with the
+ * default buffer this is exactly `loadTierForBuffer`.
+ */
+export function loadTierForBufferWith(bufferMinutes: number, requiredBufferMinutes: number): LoadTier {
+  if (requiredBufferMinutes === REQUIRED_TRANSITION_BUFFER_MINUTES) return loadTierForBuffer(bufferMinutes);
+  if (bufferMinutes >= requiredBufferMinutes) return 'open';
+  if (bufferMinutes >= Math.round((requiredBufferMinutes * TIGHT_MINIMUM_BUFFER_MINUTES) / REQUIRED_TRANSITION_BUFFER_MINUTES)) return 'tight';
+  return 'overloaded';
+}
+
 export function loadTierForBuffer(bufferMinutes: number): LoadTier {
   if (bufferMinutes >= REQUIRED_TRANSITION_BUFFER_MINUTES) return 'open';
   if (bufferMinutes >= TIGHT_MINIMUM_BUFFER_MINUTES) return 'tight';

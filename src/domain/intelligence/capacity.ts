@@ -1,9 +1,10 @@
-import { detectOverlaps } from '../dailyLoadIssues';
-import { listTransitionGaps } from '../../features/daily-load/computeDailyLoad';
+import { assessDailyLoadIssues, capacityArithmetic, type DailyLoadOptions } from '../dailyLoadIssues';
+import { computeDailyLoad } from '../../features/daily-load/computeDailyLoad';
+import { mealWorkFor } from '../dailyLoadContext';
 import { addDays, type LocalDate } from '../logicalDay';
 import { projectStateDay } from '../projectDay';
 import type { AppState } from '../state';
-import { capacityWindowFor, DEFAULT_CAPACITY } from '../structure';
+import { capacityWindowFor } from '../structure';
 import type { CalendarEventItem, TaskItem } from '../../types';
 import type { CapacitySummary, CapacityWindowBasis } from './types';
 
@@ -16,8 +17,9 @@ import type { CapacitySummary, CapacityWindowBasis } from './types';
  *
  *   - With no override, every number and every tier equals `assessDailyLoadIssues` (tested day by day).
  *   - The tight threshold scales with her buffer in the product's existing ratio (23 of 45).
- *   - Meal preparation she entered (`MealPlanEntry.prepMinutes`) is household work and counts as demand. A meal with no
- *     prep entered is reported as unknown — never assumed.
+ *   - Meal preparation she entered (`MealPlanEntry.prepMinutes`) is household work and counts as demand, once (see
+ *     `mealWorkFor`). A meal with no prep entered is reported as unknown — never assumed.
+ *   - Phase II: every number is computed by the one Daily Load implementation; this module only adds read-only busy time.
  *   - Busy time from a connected calendar can be passed in as read-only blocks. They reduce available time; they are
  *     never copied into canonical events.
  *   - Observed outcomes are COUNTED and shown as evidence. They never silently change a number: changing her capacity is
@@ -41,37 +43,6 @@ export function windowBasisFor(state: Pick<AppState, 'capacity'>): CapacityWindo
   return { ...window, userSet };
 }
 
-/** The product's 23/45 ratio, applied to her buffer. Equal to the baseline when her buffer is the default. */
-export function tightMinimumFor(requiredBuffer: number): number {
-  return Math.round((requiredBuffer * 23) / DEFAULT_CAPACITY.transitionBufferMinutes);
-}
-
-export function tierForBuffer(buffer: number, required: number): 'open' | 'tight' | 'overloaded' {
-  if (buffer >= required) return 'open';
-  if (buffer >= tightMinimumFor(required)) return 'tight';
-  return 'overloaded';
-}
-
-function coveredMinutes(intervals: Array<[number, number]>, start: number, end: number): number {
-  const clipped = intervals
-    .map(([from, to]): [number, number] => [Math.max(from, start), Math.min(to, end)])
-    .filter(([from, to]) => to > from)
-    .sort((a, b) => a[0] - b[0]);
-  let total = 0;
-  let cursor = start;
-  for (const [from, to] of clipped) {
-    const segmentStart = Math.max(from, cursor);
-    if (to > segmentStart) {
-      total += to - segmentStart;
-      cursor = to;
-    }
-  }
-  return total;
-}
-
-const travelFootprint = (before: CalendarEventItem, after: CalendarEventItem): number =>
-  (before.travelMinutesAfter ?? 0) + (after.travelMinutesBefore ?? 0) + (after.preparationMinutes ?? 0);
-
 export interface DayCapacityInput {
   events: CalendarEventItem[];
   tasks: TaskItem[];
@@ -85,63 +56,43 @@ export interface DayCapacity extends CapacitySummary {
   overlapCount: number;
 }
 
-export function assessDayCapacity(input: DayCapacityInput, window: CapacityWindowBasis, observed: CapacitySummary['observed']): DayCapacity {
+/**
+ * Phase II (WP2): no second implementation. Every number here comes from the one Daily Load reasoning
+ * (`assessDailyLoadIssues` + `capacityArithmetic`) with the household's options from `dailyLoadOptionsFor`, plus read-only
+ * busy time from a connected calendar when there is one.
+ */
+export function assessDayCapacity(input: DayCapacityInput, window: CapacityWindowBasis, observed: CapacitySummary['observed'], options: DailyLoadOptions = {}): DayCapacity {
   const { events, tasks } = input;
-  const required = window.transitionBufferMinutes;
+  const merged: DailyLoadOptions = {
+    ...options,
+    window: { dayStartMinutes: window.dayStartMinutes, dayEndMinutes: window.dayEndMinutes, transitionBufferMinutes: window.transitionBufferMinutes },
+    householdWorkMinutes: input.mealPrepMinutes,
+    readOnlyBusy: input.externalBusy,
+  };
+  const assessment = computeDailyLoad(events, tasks);
+  const issues = assessDailyLoadIssues(events, tasks, assessment, merged);
+  const { availableMinutes, neededMinutes } = capacityArithmetic(events, tasks, merged);
 
-  // Transitions: the raw tightest read, then a travel-aware read that only counts when her own entered travel pushes a
-  // transition into overloaded — the same two reads as `detectTransitionIssues`, against her buffer.
   let tightest: DayCapacity['tightest'] = null;
   let tightestBuffer: number | null = null;
-  let transitionTier: 'open' | 'tight' | 'overloaded' = 'open';
-  const gaps = listTransitionGaps(events, tasks);
-  for (const gap of gaps) {
-    if (tightestBuffer === null || gap.bufferMinutes < tightestBuffer) {
-      tightestBuffer = gap.bufferMinutes;
-      tightest = { beforeEventId: gap.before.id, afterEventId: gap.after.id, travelMinutesUsed: 0 };
-    }
+  if (issues.transitionConflict) {
+    tightest = { beforeEventId: issues.transitionConflict.beforeEventId, afterEventId: issues.transitionConflict.afterEventId, travelMinutesUsed: issues.transitionConflict.travelMinutesUsed };
+    tightestBuffer = issues.transitionConflict.bufferMinutes;
+  } else if (assessment.gap) {
+    tightest = { beforeEventId: assessment.gap.beforeEventId, afterEventId: assessment.gap.afterEventId, travelMinutesUsed: 0 };
+    tightestBuffer = assessment.bufferMinutes;
   }
-  if (tightestBuffer !== null) transitionTier = tierForBuffer(tightestBuffer, required);
-  if (transitionTier !== 'overloaded') {
-    let worst: { buffer: number; before: string; after: string; travel: number } | null = null;
-    for (const gap of gaps) {
-      const travel = travelFootprint(gap.before, gap.after);
-      if (travel <= 0 || tierForBuffer(gap.bufferMinutes, required) === 'overloaded') continue;
-      const buffer = gap.bufferMinutes - travel;
-      if (tierForBuffer(buffer, required) !== 'overloaded') continue;
-      if (!worst || buffer < worst.buffer) worst = { buffer, before: gap.before.id, after: gap.after.id, travel };
-    }
-    if (worst) {
-      transitionTier = 'overloaded';
-      tightestBuffer = worst.buffer;
-      tightest = { beforeEventId: worst.before, afterEventId: worst.after, travelMinutesUsed: worst.travel };
-    }
-  }
-
-  const intervals: Array<[number, number]> = [
-    ...events.map((e): [number, number] => [e.startMinutes, e.endMinutes]),
-    ...input.externalBusy.map((b): [number, number] => [b.startMinutes, b.endMinutes]),
-  ];
-  const scheduled = coveredMinutes(intervals, window.dayStartMinutes, window.dayEndMinutes);
-  const margin = events.reduce((sum, e) => sum + (e.travelMinutesBefore ?? 0) + (e.travelMinutesAfter ?? 0) + (e.preparationMinutes ?? 0), 0);
-  const availableMinutes = Math.max(0, window.dayEndMinutes - window.dayStartMinutes - scheduled - margin);
-  const neededMinutes = tasks.filter((t) => t.daysOverdue === 0).reduce((sum, t) => sum + t.durationMinutes, 0) + input.mealPrepMinutes;
-  const pressureMinutes = neededMinutes - availableMinutes;
-
-  const overlapCount = detectOverlaps(events).length;
-  const tier: CapacitySummary['tier'] =
-    overlapCount > 0 || transitionTier === 'overloaded' || pressureMinutes > 0 ? 'overloaded' : transitionTier === 'tight' ? 'tight' : 'open';
 
   return {
     window,
     availableMinutes,
     neededMinutes,
-    pressureMinutes,
+    pressureMinutes: neededMinutes - availableMinutes,
     tightestBufferMinutes: tightestBuffer,
-    tier,
+    tier: issues.tier,
     observed,
     tightest,
-    overlapCount,
+    overlapCount: issues.overlaps.length,
   };
 }
 
@@ -162,9 +113,8 @@ export function observedTaskOutcomes(state: Pick<AppState, 'observations'>, toda
 /** Her day, her capacity. Meal prep is the sum she entered for active meals on that date. */
 export function dayCapacityFor(state: AppState, date: LocalDate, externalBusy: ExternalBusyBlock[] = []): DayCapacity {
   const day = projectStateDay(state, date);
-  const mealPrepMinutes = state.meals
-    .filter((m) => m.status === 'active' && m.date === date && m.prepMinutes !== null)
-    .reduce((sum, m) => sum + (m.prepMinutes ?? 0), 0);
+  // Counted once: a meal's prep is not added when a Meals task already covers that day (dailyLoadContext.mealWorkFor).
+  const mealPrepMinutes = mealWorkFor(state, date).minutes;
   return assessDayCapacity(
     { events: day.events, tasks: day.tasks, mealPrepMinutes, externalBusy },
     windowBasisFor(state),

@@ -1,5 +1,6 @@
 import { computeDailyLoad, listTransitionGaps } from '../../features/daily-load/computeDailyLoad';
-import { CAPACITY_DAY_END_MINUTES, CAPACITY_DAY_START_MINUTES, assessDailyLoadIssues, type DailyLoadIssues } from '../dailyLoadIssues';
+import { assessDailyLoadIssues, capacityArithmetic, type DailyLoadIssues } from '../dailyLoadIssues';
+import { dailyLoadOptionsFor } from '../dailyLoadContext';
 import { durationKnowledgeOf, type DurationKnowledge } from '../foundation/duration';
 import type { LoadTier } from '../loadThresholds';
 import { addDays, epochMsOf, logicalDateAt, toInstant, wallClockMinutesAt, zonedTimeToEpochMs, type LocalDate } from '../logicalDay';
@@ -168,17 +169,13 @@ function coveredMinutes(intervals: Array<[number, number]>, start: number, end: 
 
 export function dayCapacity(state: AppState, date: LocalDate): { availableMinutes: number; neededMinutes: number } {
   const day = projectStateDay(state, date);
-  const scheduled = coveredMinutes(day.events.map((event): [number, number] => [event.startMinutes, event.endMinutes]), CAPACITY_DAY_START_MINUTES, CAPACITY_DAY_END_MINUTES);
-  const margin = day.events.reduce((sum, event) => sum + (event.travelMinutesBefore ?? 0) + (event.travelMinutesAfter ?? 0) + (event.preparationMinutes ?? 0), 0);
-  const available = Math.max(0, CAPACITY_DAY_END_MINUTES - CAPACITY_DAY_START_MINUTES - scheduled - margin);
-  const needed = day.tasks.filter((task) => task.daysOverdue === 0).reduce((sum, task) => sum + task.durationMinutes, 0);
-  return { availableMinutes: available, neededMinutes: needed };
+  return capacityArithmetic(day.events, day.tasks, dailyLoadOptionsFor(state, date));
 }
 
 function issuesFor(state: AppState, date: LocalDate): { issues: DailyLoadIssues; bufferMinutes: number | null } {
   const day = projectStateDay(state, date);
   const assessment = computeDailyLoad(day.events, day.tasks);
-  return { issues: assessDailyLoadIssues(day.events, day.tasks, assessment), bufferMinutes: assessment.gap === null ? null : assessment.bufferMinutes };
+  return { issues: assessDailyLoadIssues(day.events, day.tasks, assessment, dailyLoadOptionsFor(state, date)), bufferMinutes: assessment.gap === null ? null : assessment.bufferMinutes };
 }
 
 export function metricsOf(state: AppState, date: LocalDate): DayMetrics {

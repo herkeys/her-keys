@@ -5,6 +5,7 @@ import { addDays, epochMsOf, logicalDateAt, wallClockMinutesAt, type LocalDate }
 import { projectStateDay } from '../projectDay';
 import type { AppState, CalendarEvent, Task } from '../state';
 import { dayCapacityFor, type ExternalBusyBlock } from './capacity';
+import { normalizeExternalCommitments } from './commitments';
 import type { ContextFact, ContextPacket, Exclusions, IntentReading, OpaqueRef, RefMap, UnknownItem } from './types';
 
 /**
@@ -305,25 +306,20 @@ export function selectLifeContext(state: AppState, intent: IntentReading, option
   if (external === null) {
     if (!monthMode) b.unknowns.push({ ref: null, code: 'external_calendar_unavailable' });
   } else {
-    const linkedIds = new Set(state.externalReferences.filter((r) => r.linked !== null && r.linked.kind === 'event').map((r) => r.externalObjectId));
+    // One normalization (commitments.ts): linked or identical to her own events, the same event in two calendars, cancelled,
+    // free and all-day events are not busy time.
+    const report = normalizeExternalCommitments(state, external, horizon);
+    b.exclusions.duplicateExternal += report.duplicateOfHerKeys + report.duplicateAcrossCalendars;
+    b.exclusions.outsideHorizon += report.outsideHorizon;
     let externalCount = 0;
-    for (const x of external) {
-      if (x.startsAt === null || x.endsAt === null || x.status === 'cancelled' || x.transparency === 'transparent') continue;
-      const start = Date.parse(x.startsAt);
-      const end = Date.parse(x.endsAt);
-      const date = logicalDateAt(start, tz);
-      if (date < horizon.start || date > horizon.end) { b.exclusions.outsideHorizon += 1; continue; }
-      const sameAsCanonical = state.events.some(
-        (e) => e.status === 'active' && epochMsOf(e.startsAt) === start && e.title.trim().toLowerCase() === x.title.trim().toLowerCase()
-      );
-      if (linkedIds.has(x.sourceEventId) || sameAsCanonical) { b.exclusions.duplicateExternal += 1; continue; }
+    for (const x of report.commitments) {
       if (externalCount >= CONTEXT_CAPS.external) { b.exclusions.overCap += 1; continue; }
       externalCount += 1;
-      if (x.location !== null) b.exclusions.sensitiveFieldsWithheld += 1;
+      if (x.hasLocation) b.exclusions.sensitiveFieldsWithheld += 1;
       const ref = refFor(b, 'external_event', 'external', x.sourceEventId, x.title);
       b.facts.push({
-        ref, kind: 'external_event', label: 'Connected calendar event', date,
-        startMinutes: wallClockMinutesAt(start, tz), endMinutes: logicalDateAt(end, tz) === date ? wallClockMinutesAt(end, tz) : 24 * 60,
+        ref, kind: 'external_event', label: 'Connected calendar event', date: x.date,
+        startMinutes: x.startMinutes, endMinutes: x.endMinutes,
         commitment: 'fixed', concerns: null, attributes: ['read_only'], source: 'external_calendar', confidence: 'likely', asOf: x.lastSyncedAt,
       });
     }

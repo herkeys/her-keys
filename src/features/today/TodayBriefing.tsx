@@ -5,6 +5,7 @@ import { DailyLoadCard } from '../daily-load/DailyLoadCard';
 import { PremiumDailyLoadEntry } from '../daily-load/premium/PremiumDailyLoadEntry';
 import { LoadMeter } from '../daily-load/LoadMeter';
 import { LifeStatusSummary } from '../life/LifeStatusSummary';
+import { TodayLifeInsights } from '../life-intelligence/LifeInsightsCard';
 import { PremiumMomentumSection } from '../momentum/premium/PremiumMomentumSection';
 import { OneMoveCard } from '../one-move/OneMoveCard';
 import { useOneMove } from '../../store/OneMoveContext';
@@ -81,6 +82,8 @@ export function TodayBriefing({ view }: { view: TodayView }) {
               </FadeIn>
             ) : null;
           })}
+          {/* Life Intelligence (EXPERIMENTAL, off by default; never in a real household): after Today's own sections, never instead of them. */}
+          <TodayLifeInsights oneMoveKey={oneMoveKeyOf(view)} />
         </>
       }
       secondary={
@@ -92,6 +95,11 @@ export function TodayBriefing({ view }: { view: TodayView }) {
       }
     />
   );
+}
+
+function oneMoveKeyOf(view: TodayReady): string | null {
+  const move = view.oneMove;
+  return move?.status === 'selected' && move.targetType !== null && move.targetId !== null ? `${move.targetType}:${move.targetId}` : null;
 }
 
 function renderSection(key: SectionKey, view: TodayReady, completeOneMove: () => Promise<boolean>, actions: TodayActions) {

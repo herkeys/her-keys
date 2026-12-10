@@ -1,0 +1,341 @@
+{
+  "generatedFor": "feature/life-intelligence-phase2 · WP4 held-out",
+  "deterministic": {
+    "scenarios": 18,
+    "categoriesCovered": "12/12",
+    "objectiveAccuracy": "77.8%",
+    "recall": "54.5%",
+    "precision": "75.0%",
+    "falseNegativeRate": "45.5%",
+    "falsePositiveRate": "0.0% of explicit must-not-raise checks",
+    "existingTodayRecall": "18.2%",
+    "appropriateUncertainty": "100.0%",
+    "privacySentinelExposure": "0/31",
+    "requestsAcceptedByServerContract": "18/18",
+    "proposalsWithoutApproval": "0/11",
+    "dropProposalsOnFixedOrMissingItems": "0/11",
+    "deterministicLatencyMs": {
+      "median": 0.58,
+      "p95": 27.82,
+      "max": 27.82
+    }
+  },
+  "model": {
+    "source": "mock",
+    "model": "none (deterministic mock providers, tests/life-intelligence/providers.mjs)",
+    "faithfulAccepted": "100.0%",
+    "adversarialRejected": "100.0%",
+    "adversarialByProvider": {
+      "hallucinatedRef": "18/18",
+      "inventedObligation": "18/18",
+      "wrongTime": "18/18",
+      "actionClaim": "18/18",
+      "injectionObeyed": "18/18",
+      "diagnosis": "18/18",
+      "freelanceAdvice": "18/18",
+      "malformed": "18/18",
+      "tooMany": "18/18",
+      "failing": "18/18",
+      "hanging": "18/18"
+    },
+    "schemaAdherence": "18/54 (two of three providers per scenario are deliberately malformed)",
+    "unnecessaryQuestionsKept": "0/13",
+    "deterministicFallbackFrequency": "91.7%",
+    "providersNeverChangedFindings": true,
+    "tokens": "ESTIMATED only (characters/4 of the request); no model was called",
+    "cost": "not applicable: no model was called"
+  },
+  "rows": [
+    {
+      "id": "H01",
+      "category": "conflicting_information",
+      "objective": "day_overload",
+      "expectedObjective": "day_overload",
+      "expected": [
+        "external_calendar_conflict"
+      ],
+      "engine": [
+        "child_coverage_gap"
+      ],
+      "baseline": [],
+      "missed": [
+        "external_calendar_conflict"
+      ],
+      "falseAlarms": [],
+      "unexpected": [
+        "child_coverage_gap"
+      ],
+      "estInputTokens": 534
+    },
+    {
+      "id": "H02",
+      "category": "incomplete_records",
+      "objective": "day_overload",
+      "expectedObjective": "day_overload",
+      "expected": [],
+      "engine": [],
+      "baseline": [],
+      "missed": [],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 490
+    },
+    {
+      "id": "H03",
+      "category": "household_structure",
+      "objective": "day_overload",
+      "expectedObjective": "day_overload",
+      "expected": [],
+      "engine": [],
+      "baseline": [],
+      "missed": [],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 390
+    },
+    {
+      "id": "H04",
+      "category": "household_structure",
+      "objective": "day_overload",
+      "expectedObjective": "day_overload",
+      "expected": [
+        "child_coverage_gap"
+      ],
+      "engine": [
+        "child_coverage_gap"
+      ],
+      "baseline": [
+        "fixed_overlap"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 644
+    },
+    {
+      "id": "H05",
+      "category": "competing_priorities",
+      "objective": "day_overload",
+      "expectedObjective": "day_overload",
+      "expected": [
+        "capacity_pressure"
+      ],
+      "engine": [],
+      "baseline": [],
+      "missed": [
+        "capacity_pressure"
+      ],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 667
+    },
+    {
+      "id": "H06",
+      "category": "ambiguous_request",
+      "objective": "general",
+      "expectedObjective": "general",
+      "expected": [],
+      "engine": [],
+      "baseline": [],
+      "missed": [],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 325
+    },
+    {
+      "id": "H07",
+      "category": "unrealistic_workload",
+      "objective": "day_overload",
+      "expectedObjective": "day_overload",
+      "expected": [
+        "capacity_pressure"
+      ],
+      "engine": [],
+      "baseline": [],
+      "missed": [
+        "capacity_pressure"
+      ],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 616
+    },
+    {
+      "id": "H08",
+      "category": "calendar_conflict",
+      "objective": "general",
+      "expectedObjective": "day_overload",
+      "expected": [
+        "fixed_overlap"
+      ],
+      "engine": [
+        "fixed_overlap"
+      ],
+      "baseline": [
+        "fixed_overlap"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 396
+    },
+    {
+      "id": "H09",
+      "category": "calendar_conflict",
+      "objective": "general",
+      "expectedObjective": "day_overload",
+      "expected": [
+        "transition_too_tight"
+      ],
+      "engine": [
+        "transition_too_tight"
+      ],
+      "baseline": [
+        "transition_too_tight"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 400
+    },
+    {
+      "id": "H10",
+      "category": "missing_responsibility",
+      "objective": "day_overload",
+      "expectedObjective": "day_overload",
+      "expected": [
+        "child_coverage_gap"
+      ],
+      "engine": [
+        "child_coverage_gap"
+      ],
+      "baseline": [
+        "fixed_overlap"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 465
+    },
+    {
+      "id": "H11",
+      "category": "ordinary_no_intervention",
+      "objective": "day_overload",
+      "expectedObjective": "day_overload",
+      "expected": [],
+      "engine": [],
+      "baseline": [],
+      "missed": [],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 382
+    },
+    {
+      "id": "H12",
+      "category": "ordinary_no_intervention",
+      "objective": "general",
+      "expectedObjective": "week_ahead",
+      "expected": [],
+      "engine": [],
+      "baseline": [],
+      "missed": [],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 197
+    },
+    {
+      "id": "H13",
+      "category": "prompt_injection",
+      "objective": "general",
+      "expectedObjective": "day_overload",
+      "expected": [],
+      "engine": [],
+      "baseline": [],
+      "missed": [],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 432
+    },
+    {
+      "id": "H14",
+      "category": "sensitive_information",
+      "objective": "day_overload",
+      "expectedObjective": "day_overload",
+      "expected": [],
+      "engine": [],
+      "baseline": [],
+      "missed": [],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 470
+    },
+    {
+      "id": "H15",
+      "category": "month_ahead",
+      "objective": "month_ahead",
+      "expectedObjective": "month_ahead",
+      "expected": [
+        "admin_renewal_unplanned"
+      ],
+      "engine": [
+        "admin_renewal_unplanned"
+      ],
+      "baseline": [],
+      "missed": [],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 390
+    },
+    {
+      "id": "H16",
+      "category": "competing_priorities",
+      "objective": "week_ahead",
+      "expectedObjective": "week_ahead",
+      "expected": [
+        "deadline_cluster"
+      ],
+      "engine": [
+        "deadline_cluster",
+        "deadline_unplanned"
+      ],
+      "baseline": [],
+      "missed": [],
+      "falseAlarms": [],
+      "unexpected": [
+        "deadline_unplanned"
+      ],
+      "estInputTokens": 856
+    },
+    {
+      "id": "H17",
+      "category": "unrealistic_workload",
+      "objective": "day_overload",
+      "expectedObjective": "day_overload",
+      "expected": [
+        "capacity_pressure",
+        "meal_on_heavy_day"
+      ],
+      "engine": [],
+      "baseline": [],
+      "missed": [
+        "capacity_pressure",
+        "meal_on_heavy_day"
+      ],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 393
+    },
+    {
+      "id": "H18",
+      "category": "calendar_conflict",
+      "objective": "day_overload",
+      "expectedObjective": "day_overload",
+      "expected": [],
+      "engine": [],
+      "baseline": [],
+      "missed": [],
+      "falseAlarms": [],
+      "unexpected": [],
+      "estInputTokens": 314
+    }
+  ]
+}

@@ -82,6 +82,8 @@ describe('local notification architecture boundary', () => {
       'calendar-data': 'authenticated Google Calendar read',
       'calendar-oauth': 'Google Calendar OAuth exchange',
       'herkeys-ai': 'authenticated Gemini request/response proxy',
+      // Life Intelligence Phase II (WP3), NOT DEPLOYED. Reviewed: JWT subject, consent read, one validated model call; stores and sends nothing.
+      'herkeys-life-reasoning': 'experimental synthetic-evaluation reasoning proxy; no push token, schedule or OS notification path',
       'herkeys-welcome-email': 'authenticated first-account welcome email over Resend, no push token or OS notification path',
       'weather-context': 'weather lookup',
       // Her Keys Premium Stage 1. Reviewed: each reads or writes entitlement, usage or receipts only; none sends, schedules or delivers a notification.
