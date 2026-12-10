@@ -451,6 +451,10 @@ verify_jwt = true
 # AI Data Processing consent and quota are then checked by the server before any model call.
 [functions.smart-inbox-extract]
 verify_jwt = true
+# Life Intelligence (EXPERIMENTAL, Phase II; NOT DEPLOYED): the gateway and the function both verify the user; the function is off
+# unless LIFE_INTELLIGENCE_MODE=synthetic_evaluation and the account is a listed synthetic evaluation account.
+[functions.herkeys-life-reasoning]
+verify_jwt = true
 [functions.request-account-deletion]
 verify_jwt = true
 [functions.capture-apple-credential]

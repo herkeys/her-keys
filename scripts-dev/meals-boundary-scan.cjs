@@ -2294,10 +2294,13 @@ const LATER_FEATURES = [
       /^src\/domain\/intelligence\/[A-Za-z]+\.ts$/,
       // Phase II WP2: the one place Daily Load reads the household's capacity profile and meal work.
       /^src\/domain\/dailyLoadContext\.ts$/,
-      /^tests\/life-intelligence\/[A-Za-z]+(?:\.test)?\.mjs$/,
+      /^tests\/life-intelligence\/[A-Za-z0-9]+(?:\.test)?\.mjs$/,
       /^tests\/life-intelligence\/README\.md$/,
-      /^docs\/life-intelligence\/[A-Z_]+\.md$/,
-      /^docs\/life-intelligence\/evidence\/eval-(?:results\.json|table\.md)$/,
+      /^docs\/life-intelligence\/[A-Z0-9_]+\.md$/,
+      // Phase II WP3 (OD-LI-01): the server-side contract/handler and an experimental, NOT DEPLOYED Edge Function.
+      /^supabase\/functions\/_shared\/lifeIntelligence\/[A-Za-z]+\.ts$/,
+      /^supabase\/functions\/herkeys-life-reasoning\/index\.ts$/,
+      /^docs\/life-intelligence\/evidence\/eval-(?:results\.json|table\.md|heldout-(?:mock|live)\.json|heldout-table\.md)$/,
     ],
     migrations: [],
     // A TRANSIENT validator for a model's answer: parsed and discarded, never persisted, synced or added to AppState.
@@ -2322,6 +2325,9 @@ const LATER_FEATURES = [
       ['src/features/calendar/model/projectCalendar.ts', 'WP2: Calendar classification, open windows and narrow transitions use her window and buffer'],
       ['src/features/calendar/model/timeFrame.ts', 'WP2: capacityWindowIn accepts her window; defaults unchanged'],
       ['tests/calendarValidation.test.mjs', 'WP2: Calendar guard allow-lists gain the read-only foundation names loadTierForBufferWith, DailyLoadOptions and capacityWindowFor, each with its reason; no other assertion changed'],
+      ['supabase/config.toml', 'WP3: register the experimental herkeys-life-reasoning function with verify_jwt = true; not deployed'],
+      ['supabase/functions/.env.example', 'WP3: document the experimental, evaluation-only Life Intelligence variables with empty values'],
+      ['tests/localNotificationArchitecture.test.mjs', 'WP3: register the reviewed herkeys-life-reasoning function (no notification path) in the existing review list; no assertion changed'],
     ],
   },
 ];
