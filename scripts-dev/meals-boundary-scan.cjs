@@ -2330,6 +2330,7 @@ const LATER_FEATURES = [
       ['tests/calendarValidation.test.mjs', 'WP2: Calendar guard allow-lists gain the read-only foundation names loadTierForBufferWith, DailyLoadOptions and capacityWindowFor, each with its reason; no other assertion changed'],
       ['supabase/config.toml', 'WP3: register the experimental herkeys-life-reasoning function with verify_jwt = true; not deployed'],
       ['supabase/functions/.env.example', 'WP3: document the experimental, evaluation-only Life Intelligence variables with empty values'],
+      ['src/domain/recommendationActions.ts', 'WP6 (OD-LI-06): approveCapacityDropTask, the same drop record/observation/archive eligible while capacity pressure exists under another primary issue; approveDropTask unchanged'],
       ['src/features/today/TodayBriefing.tsx', 'WP5: one experimental insights card after Today\'s own sections; renders nothing unless the demo-only flag is on'],
       ['src/features/talk-it-out/TalkItOutView.tsx', 'WP5: one experimental insights panel above the unchanged conversation; renders nothing unless the demo-only flag is on'],
       ['tests/localNotificationArchitecture.test.mjs', 'WP3: register the reviewed herkeys-life-reasoning function (no notification path) in the existing review list; no assertion changed'],

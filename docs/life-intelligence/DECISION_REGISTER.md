@@ -143,9 +143,9 @@ RevenueCat reconnection, expansion, App Store Connect catalog credentials, paywa
 
 | ID | Status on this branch | Evidence |
 |---|---|---|
-| OD-LI-01 | In progress (WP3) | — |
+| OD-LI-01 | WP3: server-side contract, classification matrix, leak screens and answer validator; experimental function off unless synthetic evaluation; consent audit and proposed revised disclosure (not shipped). Customer-data activation NOT requested | `PHASE2_WP3_PRIVACY_CONSENT.md` |
 | OD-LI-02 | WP2: profile wired into the one Daily Load path; meal prep counted once; no schema change; proposed fields documented, not migrated | `PHASE2_WP2_DATA_FOUNDATION.md` |
-| OD-LI-03 | Pending (WP6) | — |
-| OD-LI-04 | Pending (WP4) | — |
-| OD-LI-05 | Pending (WP5) | — |
-| OD-LI-06 | Pending (WP6) | — |
+| OD-LI-03 | WP6: local, evidenced weekday pattern; confirm/edit/reject/remove; rejection suppression; review on fading evidence; only confirmed patterns influence planning. Durable ledger storage DEFERRED (needs migration decision) | `PHASE2_WP6_LEARNING_ACTIONS.md` |
+| OD-LI-04 | WP4: 18 held-out fictional households, all categories, measured honestly (recall 54.5%, 0% false alarms, 0/31 sentinels). Live Gemini BLOCKED: no isolated evaluation key; Production key not substituted | `PHASE2_WP4_EVALUATION.md` |
+| OD-LI-05 | WP5: one shared deterministic layer on Today and Talk It Out, de-duplicated against the Daily Load decision and One Move; off by default and never on for a real household. Device evidence NOT VERIFIED | `PHASE2_WP5_INTEGRATION.md` |
+| OD-LI-06 | WP6: drop eligible under another primary issue through the existing boundary; approval, revalidation, staleness, idempotency, conflict, scope and importance checks | `PHASE2_WP6_LEARNING_ACTIONS.md` |

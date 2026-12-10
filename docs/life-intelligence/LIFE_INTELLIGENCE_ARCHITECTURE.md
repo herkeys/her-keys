@@ -170,3 +170,38 @@ Gap to close: `proposePattern` has no caller (LI-G09). The smallest step is to l
 No new provider authorization flow or production connection was started.
 
 Principle: one useful, de-duplicated busy-time signal is worth more than five integrations that each add a calendar she must reconcile herself.
+
+---
+
+## 7. Phase II as built (December 2026, `feature/life-intelligence-phase2`)
+
+This section supersedes the "proposed, not built" notes above where they conflict. Each work package has its own report.
+
+```
+ canonical AppState (device)
+   │
+   ├─ dailyLoadContext.dailyLoadOptionsFor(state, date)   ← her capacity profile + meal prep she entered (WP2)
+   │        └─ ONE Daily Load path: Today · approvals · tier · tomorrow · Premium review · Calendar
+   │
+   ├─ intelligence/ (pure, on-device)
+   │     lifeContext → commitments (calendar normalization, WP2) → crossModule (findings, + deadline_cluster)
+   │     ├─ lifeInsightsView (WP5) ─► Today card · Talk It Out panel   [flag: demo household + EXPO_PUBLIC_HERKEYS_LIFE_INTELLIGENCE=1]
+   │     ├─ approvals (WP6) ─► recommendationActions.approveCapacityDropTask (EXISTING boundary)
+   │     └─ patterns (WP6)  ─► applyConfirmedPatterns(options)   [confirmed only; ledger is a value, storage deferred]
+   │
+   └─ buildProviderRequest ──► herkeys-life-reasoning (WP3, NOT DEPLOYED)
+                                 gate: synthetic_evaluation mode + synthetic account
+                                 consent: latest receipt of the current AI policy
+                                 parseReasoningRequest (classification matrix, leak screens)
+                                 provider (evaluation key only, ceilings) → validateAnswer (hostile) → device
+```
+
+Invariants held by tests:
+
+- **Today never waits on AI.** The WP5 layer is synchronous and deterministic.
+- **Model output never changes state.** Proposals hold no model text; every write goes through `recommendationActions` with her approval.
+- **Engine without Gemini.** Every surface and every finding works with the provider absent; adversarial providers never change findings (198/198 held-out runs).
+- **No real household in the experiment.** The client flag requires demo data; the server gate requires a synthetic account.
+- **One reasoning path.** Personalisation is an optional input to existing functions, not a second engine.
+
+Reports: `PHASE2_WP1_BASELINE_CERTIFICATION.md`, `PHASE2_WP2_DATA_FOUNDATION.md`, `PHASE2_WP3_PRIVACY_CONSENT.md`, `PHASE2_WP4_EVALUATION.md`, `PHASE2_WP5_INTEGRATION.md`, `PHASE2_WP6_LEARNING_ACTIONS.md`, and `PHASE2_CERTIFICATION.md`.

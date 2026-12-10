@@ -151,7 +151,23 @@ export function approveDropTask(state: AppState, ctx: TransitionContext, taskId:
 
   const pressure = liveCapacityPressure(state, ctx);
   if (!pressure || !isOfferedCapacityTask(pressure, taskId)) return state;
+  return dropOfferedTask(state, ctx, taskId, pressure);
+}
 
+/**
+ * Life Intelligence Phase II (OD-LI-06): the SAME drop — same action record, observation, archive (never delete) and sync —
+ * eligible whenever today's capacity pressure EXISTS and offers this task, even while another issue (an overlap, a tight
+ * change-over) is the verdict Today shows first. Every other guard is identical: one capacity decision per day, an offered
+ * candidate (flexible, not overdue), an open task. Callers revalidate first (intelligence/proposals.ts); this re-checks anyway.
+ */
+export function approveCapacityDropTask(state: AppState, ctx: TransitionContext, taskId: string): AppState {
+  if (latestCapacityDecision(state, ctx.today)) return state;
+  const pressure = todaysIssues(state, ctx.today).capacityPressure;
+  if (!pressure || !isOfferedCapacityTask(pressure, taskId)) return state;
+  return dropOfferedTask(state, ctx, taskId, pressure);
+}
+
+function dropOfferedTask(state: AppState, ctx: TransitionContext, taskId: string, pressure: CapacityPressureIssue): AppState {
   const task = state.tasks.find((t) => t.id === taskId);
   if (!task || task.status !== 'open') return state;
 
