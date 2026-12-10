@@ -149,3 +149,11 @@ RevenueCat reconnection, expansion, App Store Connect catalog credentials, paywa
 | OD-LI-04 | WP4: 18 held-out fictional households, all categories, measured honestly (recall 54.5%, 0% false alarms, 0/31 sentinels). Live Gemini BLOCKED: no isolated evaluation key; Production key not substituted | `PHASE2_WP4_EVALUATION.md` |
 | OD-LI-05 | WP5: one shared deterministic layer on Today and Talk It Out, de-duplicated against the Daily Load decision and One Move; off by default and never on for a real household. Device evidence NOT VERIFIED | `PHASE2_WP5_INTEGRATION.md` |
 | OD-LI-06 | WP6: drop eligible under another primary issue through the existing boundary; approval, revalidation, staleness, idempotency, conflict, scope and importance checks | `PHASE2_WP6_LEARNING_ACTIONS.md` |
+| OD-LI-01 (Phase III) | WP8: device-side fixed label vocabulary, sentinels 0/10 and 0/31; bounded body, atomic budget; revised consent proposal with explicit scope, NOT activated | `PHASE3_WP8_PRIVACY_HARDENING.md` |
+| OD-LI-02 (Phase III) | WP9: Migration A (local only) with prep-link guard and one precedence rule; WP11: shared functions read it only for the demo household with the flag on (existing users byte-equivalent to Phase I) | `PHASE3_WP9_DATA_FOUNDATION.md`, `PHASE3_WP11_EXPERIMENTAL_UIS.md` |
+| OD-LI-03 (Phase III) | WP9: Migration B durable pattern ledger (local only); WP10: undone drops are never learned | `PHASE3_WP9_DATA_FOUNDATION.md` |
+| OD-LI-04 (Phase III) | WP7 deterministic refinement measured on a frozen independent set; WP12 live Gemini BLOCKED (no evaluation key; ceiling pending approval) | `PHASE3_WP7_REASONING_REFINEMENT.md`, `PHASE3_WP12_LIVE_EVALUATION.md` |
+| OD-LI-05 (Phase III) | WP11: seven experimental surfaces in a demo-only, off-by-default lab after Today's own sections; Today stays synchronous | `PHASE3_WP11_EXPERIMENTAL_UIS.md` |
+| OD-LI-06 (Phase III) | WP10: boundary-level refusals, bound proposals, one-tap undo; Today's drop unchanged | `PHASE3_WP10_APPROVAL_RECOVERY.md` |
+
+Phase III certification and the full gap register (LI-P3-01..20): `PHASE3_CERTIFICATION.md`.

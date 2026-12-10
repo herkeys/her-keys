@@ -205,3 +205,75 @@ Invariants held by tests:
 - **One reasoning path.** Personalisation is an optional input to existing functions, not a second engine.
 
 Reports: `PHASE2_WP1_BASELINE_CERTIFICATION.md`, `PHASE2_WP2_DATA_FOUNDATION.md`, `PHASE2_WP3_PRIVACY_CONSENT.md`, `PHASE2_WP4_EVALUATION.md`, `PHASE2_WP5_INTEGRATION.md`, `PHASE2_WP6_LEARNING_ACTIONS.md`, and `PHASE2_CERTIFICATION.md`.
+
+## 8. Phase III as built (December 2026, `feature/life-intelligence-phase3`)
+
+Local code only. Nothing is deployed, migrated on a hosted project, or active for a real household.
+
+### Data processing, end to end
+
+| Stage | Where | Reads | Writes | Leaves the device |
+|---|---|---|---|---|
+| Intent | phone | her question (Talk It Out) or a fixed surface cue | nothing | no |
+| Context selection | phone | only the records the intent's horizon needs | nothing | no |
+| Labelling (WP8) | phone | structured fields only; every label from the fixed vocabulary in `genericLabels.ts`; known names redacted | nothing | no |
+| Reasoning | phone | the selected packet | nothing | no |
+| Explanation (optional) | server `herkeys-life-reasoning` (**not deployed**) | the labelled packet and findings; one consent read of her own `account_consents` row | nothing; no storage, no push, no schedule | only in synthetic evaluation mode with the evaluation key |
+| Decision | phone | her tap | only through validated domain transitions | no |
+
+**What can reach the provider** (and only in evaluation mode): opaque refs, vocabulary labels, times, durations and finding codes. User-written titles and names never do: sentinel exposure is 0/10 and 0/31.
+
+**What the server refuses:**
+- unknown labels or fields (strict contract)
+- oversized bodies, cancelled while still streaming
+- budget overrun (atomic reservation)
+- any model answer that claims an action, invents a ref, an obligation or a time, diagnoses, or exceeds limits (hostile-answer validator)
+
+### Durable data (WP9, two additive local migrations, hosted NOT applied)
+
+| Migration | Adds | Guard |
+|---|---|---|
+| A `20261210090000_li03_capacity_meal_effort` | capacity profile: work window, preferred load, weekday capacity; meals: `cleanup_minutes`, `effort_source`, `prep_task_id` | a meal's prep task must be an open task in the same household and never owner-private (trigger) |
+| B `20261210091000_li03_pattern_ledger` | pattern decisions: confirmed/rejected, minutes kept free, evidence at decision, review status | only a confirmed pattern may keep minutes free |
+
+**Precedence (one source of truth per day).** For a given weekday:
+1. her own weekday capacity, if set, wins
+2. otherwise a confirmed pattern applies
+3. otherwise the window default
+
+Rejected patterns are suppressed until the evidence changes materially.
+
+### Shared functions and existing users (WP11)
+
+Personal capacity and meal effort reach Today, Calendar, Premium, the load tier, Tomorrow and the schedule **only** when `personalCapacityActive`, which requires the demo household and the flag. For every real household the shared path is byte-equivalent to Phase I (14/14 days, differential against the real Phase I code).
+
+### Actions (WP10)
+
+**Who can act.**
+- Model output never changes state.
+- A drop needs a proposal bound to:
+  - account
+  - user
+  - household
+  - task
+  - logical day
+  - the task's state and version
+- Her explicit approval of exactly that proposal is then required.
+
+**What is checked again at the boundary.**
+- `approveCapacityDropTask` independently refuses any task that is:
+  - unauthorized
+  - a child's
+  - shared
+  - delegated
+  - fixed
+  - high-consequence
+- An approval marker alone is never treated as authorization.
+
+**Undo.**
+- One tap, same day, refused if the task changed since.
+- An undone drop is never learned as a "skip".
+
+### Experimental surfaces (WP11)
+
+Seven surfaces exist in one lab after Today's own sections. They are visible only with the build flag on AND the fictional demo household.
