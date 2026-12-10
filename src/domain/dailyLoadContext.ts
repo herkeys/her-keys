@@ -36,11 +36,13 @@ export interface MealWorkLine {
   counted: 'counted' | 'not_entered' | 'covered_by_meal_task';
   /** Counted, but an open Meals task that day is not linked to any meal: it may or may not be this prep. */
   unlinkedMealTaskOnDay: boolean;
+  /** Cleanup minutes she entered (WP9), counted on their own: a prep task never covers cleanup. Null: not entered. */
+  cleanupMinutes: number | null;
 }
 
-/** The explicit meal → prep task association (WP9 adds the durable field; until then a meal has none). */
+/** The explicit meal → prep task association (WP9 Migration A: MealPlanEntry.prepTaskId). */
 function prepTaskIdOf(meal: MealPlanEntry): string | null {
-  const link = (meal as MealPlanEntry & { prepTaskId?: string | null }).prepTaskId;
+  const link = meal.prepTaskId;
   return typeof link === 'string' && link.length > 0 ? link : null;
 }
 
@@ -56,11 +58,13 @@ export function mealWorkFor(state: AppState, date: LocalDate): { minutes: number
   let minutes = 0;
   const lines = meals.map((meal): MealWorkLine => {
     const prep = meal.prepMinutes ?? null;
-    if (prep === null || prep <= 0) return { mealId: meal.id, prepMinutes: prep, counted: 'not_entered', unlinkedMealTaskOnDay: false };
+    const cleanup = meal.cleanupMinutes != null && meal.cleanupMinutes > 0 ? meal.cleanupMinutes : null;
+    if (cleanup !== null) minutes += cleanup;
+    if (prep === null || prep <= 0) return { mealId: meal.id, prepMinutes: prep, counted: 'not_entered', unlinkedMealTaskOnDay: false, cleanupMinutes: cleanup };
     const link = prepTaskIdOf(meal);
-    if (link !== null && openOnDay.has(link)) return { mealId: meal.id, prepMinutes: prep, counted: 'covered_by_meal_task', unlinkedMealTaskOnDay: false };
+    if (link !== null && openOnDay.has(link)) return { mealId: meal.id, prepMinutes: prep, counted: 'covered_by_meal_task', unlinkedMealTaskOnDay: false, cleanupMinutes: cleanup };
     minutes += prep;
-    return { mealId: meal.id, prepMinutes: prep, counted: 'counted', unlinkedMealTaskOnDay };
+    return { mealId: meal.id, prepMinutes: prep, counted: 'counted', unlinkedMealTaskOnDay, cleanupMinutes: cleanup };
   });
   return { minutes, lines };
 }

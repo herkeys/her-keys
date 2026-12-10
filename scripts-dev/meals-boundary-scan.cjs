@@ -2304,8 +2304,17 @@ const LATER_FEATURES = [
       /^src\/features\/life-intelligence\/(?:model\/)?[A-Za-z]+\.tsx?$/,
       /^src\/config\/lifeIntelligence\.ts$/,
       /^docs\/life-intelligence\/evidence\/eval-(?:results\.json|table\.md|heldout-(?:mock|live)\.json|heldout-table\.md|phase3-[a-z0-9-]+\.json)$/,
+      // Phase III WP9: the two local-only migrations' real-database suite, populated-upgrade check and fingerprint.
+      /^supabase\/migrations\/2026121009[01]000_li03_(?:capacity_meal_effort|pattern_ledger)\.sql$/,
+      /^supabase\/tests\/84-li03-capacity-pattern\.sql$/,
+      /^supabase\/tests\/li03-upgrade\.mjs$/,
+      /^supabase\/tools\/li03-fingerprint\.mjs$/,
+      /^supabase\/tools\/baselines\/li03-local-fingerprint\.json$/,
     ],
-    migrations: [],
+    // Phase III WP9: two additive migrations authorized for the LOCAL database only (management, Phase III).
+    migrations: ['supabase/migrations/20261210090000_li03_capacity_meal_effort.sql', 'supabase/migrations/20261210091000_li03_pattern_ledger.sql'],
+    // Phase III WP9 Migration A: the three MealPlanEntry fields it adds, by name (check B stays exact).
+    mealFields: ['cleanupMinutes', 'effortSource', 'prepTaskId'],
     // A TRANSIENT validator for a model's answer: parsed and discarded, never persisted, synced or added to AppState.
     schemas: ['ProviderAnswerSchema'],
     rootCollections: [], syncKinds: [],
@@ -2334,6 +2343,14 @@ const LATER_FEATURES = [
       ['src/features/today/TodayBriefing.tsx', 'WP5: one experimental insights card after Today\'s own sections; renders nothing unless the demo-only flag is on'],
       ['src/features/talk-it-out/TalkItOutView.tsx', 'WP5: one experimental insights panel above the unchanged conversation; renders nothing unless the demo-only flag is on'],
       ['tests/localNotificationArchitecture.test.mjs', 'WP3: register the reviewed herkeys-life-reasoning function (no notification path) in the existing review list; no assertion changed'],
+      // Phase III WP9 (Migration B): the pattern ledger lives on the EXISTING Pattern; Migration A on MealPlanEntry/CapacityProfile.
+      ['src/domain/foundation/pattern.ts', 'WP9: five nullable ledger fields on the existing Pattern (minutes kept free, decision day, evidence, review flag)'],
+      ['src/domain/patterns.ts', 'WP9: proposePattern writes the new Pattern fields as "not set"'],
+      ['src/domain/meals.ts', 'WP9: addMeal writes the three new MealPlanEntry fields as "not set"'],
+      ['tests/foundationAcceptance.test.mjs', 'WP9: one meal literal gains the three nullable Migration A fields; no assertion changed'],
+      ['tests/foundationAcceptance3.test.mjs', 'WP9: one meal literal gains the three nullable Migration A fields; no assertion changed'],
+      ['tests/meals/mealPlanEntry.test.mjs', 'WP9: the meal builder gains the three nullable Migration A fields; no assertion changed'],
+      ['tests/meals/sync.test.mjs', 'WP9: the meal push allow-list names the three Migration A columns (documented expansion) and asserts each is null for a meal that never set it'],
     ],
   },
 ];
@@ -2493,6 +2510,9 @@ function scan() {
   const laterSchemas = new Set(LATER_FEATURES.flatMap((feature) => feature.schemas));
   const laterRoots = new Set(LATER_FEATURES.flatMap((feature) => feature.rootCollections));
   const laterKinds = new Set(LATER_FEATURES.flatMap((feature) => feature.syncKinds));
+  // Life Intelligence Phase III WP9 (documented scan expansion): a later lane may name EXACT MealPlanEntry fields its own registered
+  // migration adds. B still requires slot and status, and still fails on any field no lane names.
+  const laterMealFields = LATER_FEATURES.flatMap((feature) => feature.mealFields ?? []);
   facts.laterFeatures = LATER_FEATURES.map((feature) => feature.id);
 
   // A. new migrations (a registered later feature's own migration is its lane, not Meals')
@@ -2514,7 +2534,8 @@ function scan() {
   const nowFields = blockKeys(now('src/domain/state.ts'), header);
   const fieldDiff = baseFields && nowFields ? diff(baseFields, nowFields) : { added: ['?'], removed: ['?'] };
   facts.mealPlanEntryFieldsAdded = fieldDiff.added;
-  if (JSON.stringify(fieldDiff.added) !== JSON.stringify(['slot', 'status']) || fieldDiff.removed.length > 0) findings.push(`B: MealPlanEntry must gain exactly [slot, status]; +[${fieldDiff.added}] -[${fieldDiff.removed}]`);
+  const expectedMealFields = ['slot', 'status', ...laterMealFields].sort();
+  if (JSON.stringify(fieldDiff.added) !== JSON.stringify(expectedMealFields) || fieldDiff.removed.length > 0) findings.push(`B: MealPlanEntry must gain exactly [${expectedMealFields}]; +[${fieldDiff.added}] -[${fieldDiff.removed}]`);
 
   // C. new tables and durable collections
   const createTables = newMigrations.flatMap((f) => [...now(f).replace(/--.*$/gm, '').matchAll(/CREATE\s+TABLE\s+(?:IF NOT EXISTS\s+)?(?:public\.)?(\w+)/gi)].map((m) => m[1]));

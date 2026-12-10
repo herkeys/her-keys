@@ -205,6 +205,17 @@ export const CapacityProfileSchema = z
     dayStartMinutes: z.number().int().min(0).max(1439).nullable(),
     dayEndMinutes: z.number().int().min(1).max(1440).nullable(),
     transitionBufferMinutes: z.number().int().min(0).max(240).nullable(),
+    // Phase III WP9 (Migration A, LOCAL ONLY): additive and nullable; null is "not set" and changes nothing anywhere.
+    /** Her working hours, as minutes after midnight. Both or neither. */
+    workStartMinutes: z.number().int().min(0).max(1439).nullable().default(null),
+    workEndMinutes: z.number().int().min(1).max(1440).nullable().default(null),
+    /** How many minutes of planned work she prefers in a day — her number, never a judgement. */
+    preferredDailyLoadMinutes: z.number().int().min(0).max(1440).nullable().default(null),
+    /**
+     * Her explicit capacity per weekday (index 0 = Sunday), in minutes. The whole week or nothing. This is the ONE source of truth
+     * for a weekday's capacity she set herself; a confirmed weekday pattern only applies where she has not set one (precedence.ts).
+     */
+    weekdayCapacityMinutes: z.array(z.number().int().min(0).max(1440)).length(7).nullable().default(null),
     createdAt: InstantSchema,
     updatedAt: InstantSchema,
     provenance: ProvenanceSchema,
@@ -213,6 +224,11 @@ export const CapacityProfileSchema = z
   .superRefine((c, ctx) => {
     if (c.dayStartMinutes !== null && c.dayEndMinutes !== null && c.dayStartMinutes >= c.dayEndMinutes) {
       ctx.addIssue({ code: 'custom', path: ['dayEndMinutes'], message: 'the day ends after it starts' });
+    }
+    if ((c.workStartMinutes === null) !== (c.workEndMinutes === null)) {
+      ctx.addIssue({ code: 'custom', path: ['workEndMinutes'], message: 'working hours have a start and an end' });
+    } else if (c.workStartMinutes !== null && c.workEndMinutes !== null && c.workStartMinutes >= c.workEndMinutes) {
+      ctx.addIssue({ code: 'custom', path: ['workEndMinutes'], message: 'work ends after it starts' });
     }
   });
 export type CapacityProfile = z.infer<typeof CapacityProfileSchema>;

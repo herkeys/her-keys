@@ -4,7 +4,7 @@ import { emptyMealFacets } from './foundation/commitment';
 import { provenanceFor, userProvenance, type Provenance } from './foundation/provenance';
 import { isLocalDate, type LocalDate } from './logicalDay';
 import { ID_PATTERN } from './schemaPrimitives';
-import { FIELD_LIMITS, MEAL_PLAN_CAPACITY, MEAL_SLOTS, type AppState, type MealPlanEntry, type MealSlot, type MealStatus } from './state';
+import { FIELD_LIMITS, MEAL_PLAN_CAPACITY, MEAL_SLOTS, emptyMealEffort, type AppState, type MealPlanEntry, type MealSlot, type MealStatus } from './state';
 import { addTask } from './tasks';
 
 /**
@@ -128,6 +128,7 @@ export function addMeal(state: AppState, ctx: TransitionContext, input: AddMealI
     slot,
     status: 'active',
     ...emptyMealFacets(),
+    ...emptyMealEffort(),
     provenance: provenanceFor(state.origin, input.provenance ?? userProvenance()),
     scope: 'household',
   };

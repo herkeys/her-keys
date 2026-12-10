@@ -107,6 +107,9 @@ describe('post-certification migration governance', () => {
       ['ACCOUNT_DELETION_RECOVERY_DELIVERY', '20261114020529_account_deletion_recovery_delivery.sql'],
       ['SERVER_TABLE_RLS_DENIALS', '20261118040247_explicit_server_table_denials.sql'],
       ['PREMIUM_DEACTIVATED_DENIAL', '20261118042005_premium_deactivated_denial.sql'],
+      // Life Intelligence Phase III WP9 (local only; governed by tests/life-intelligence/wp9Migrations.test.mjs and supabase/tests/84-li03-capacity-pattern.sql).
+      ['LI03_CAPACITY', '20261210090000_li03_capacity_meal_effort.sql'],
+      ['LI03_PATTERN', '20261210091000_li03_pattern_ledger.sql'],
     ]);
     const sql = lf(POST_CERT_CHAIN[0].file);
     const executable = sql.replace(/--.*$/gm, '');

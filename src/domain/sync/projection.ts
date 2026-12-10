@@ -32,6 +32,14 @@ import { CLOUD_TABLE, mappingKey, type MappedKind, type Mapping, type SyncEntity
 
 export { UnresolvedReferenceError, type ProjectionContext };
 
+/** Phase III WP9: a meal's prep task travels as the task's cloud id. Not yet pushed: the meal waits, exactly like its category. */
+function prepTask(ctx: ProjectionContext, kind: string, localId: string, taskId: string | null): string | null {
+  if (taskId === null) return null;
+  const cloud = cloudRef(ctx, 'task', taskId);
+  if (cloud === null) throw new UnresolvedReferenceError(kind as never, localId, `prep task ${taskId}`);
+  return cloud;
+}
+
 /**
  * Build the cloud row for one local entity.
  *
@@ -176,6 +184,10 @@ export function toCloudRow(state: AppState, ctx: ProjectionContext, kind: SyncEn
         status: row.status,
         category_id: category,
         scope: row.scope,
+        // Phase III WP9 (Migration A): hand-listed like meal_slot; not facets, so the shipping migration is never regenerated.
+        cleanup_minutes: row.cleanupMinutes ?? null,
+        effort_source: row.effortSource ?? null,
+        prep_task_id: prepTask(ctx, kind, localId, row.prepTaskId ?? null),
         ...provenanceColumns(ctx, kind, localId, row.provenance),
         ...facetColumns('meal', row),
       };

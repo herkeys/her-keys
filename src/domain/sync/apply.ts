@@ -4,6 +4,7 @@ import {
   instant,
   instantOr,
   num,
+  numOrNull,
   provenanceFromRow,
   str,
   strOrNull,
@@ -156,6 +157,10 @@ export function applyCloudRow(
           slot: (strOrNull(row.meal_slot) as never) ?? 'unspecified',
           status: (strOrNull(row.status) as never) ?? 'active',
           ...facetsFromRow('meal', row),
+          // Phase III WP9 (Migration A). Absent columns (an older server) read as "not set".
+          cleanupMinutes: numOrNull(row.cleanup_minutes),
+          effortSource: (strOrNull(row.effort_source) as never) ?? null,
+          prepTaskId: row.prep_task_id == null ? null : (resolve(row.prep_task_id as string) ?? str(row.prep_task_id)),
           provenance: provenanceFromRow(row, resolve),
           scope: str(row.scope) as never,
         }),

@@ -410,7 +410,7 @@ export function capacityWindowFor(state: Pick<AppState, 'capacity'>): CapacityWi
 export function setCapacity(
   state: AppState,
   ctx: TransitionContext,
-  overrides: Partial<Pick<CapacityProfile, 'dayStartMinutes' | 'dayEndMinutes' | 'transitionBufferMinutes'>>
+  overrides: Partial<Pick<CapacityProfile, 'dayStartMinutes' | 'dayEndMinutes' | 'transitionBufferMinutes' | 'workStartMinutes' | 'workEndMinutes' | 'preferredDailyLoadMinutes' | 'weekdayCapacityMinutes'>>
 ): AppState {
   const at = toInstant(ctx.nowMs);
   const current = state.capacity;
@@ -418,6 +418,10 @@ export function setCapacity(
     dayStartMinutes: current?.dayStartMinutes ?? null,
     dayEndMinutes: current?.dayEndMinutes ?? null,
     transitionBufferMinutes: current?.transitionBufferMinutes ?? null,
+    workStartMinutes: current?.workStartMinutes ?? null,
+    workEndMinutes: current?.workEndMinutes ?? null,
+    preferredDailyLoadMinutes: current?.preferredDailyLoadMinutes ?? null,
+    weekdayCapacityMinutes: current?.weekdayCapacityMinutes ?? null,
     ...overrides,
     createdAt: current?.createdAt ?? at,
     updatedAt: at,

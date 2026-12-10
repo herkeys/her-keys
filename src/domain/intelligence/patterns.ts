@@ -15,7 +15,8 @@ import type { DailyLoadOptions } from '../dailyLoadIssues';
  *  - A confirmed pattern the evidence no longer supports is flagged for her review (circumstances changed); it is not silently kept
  *    or silently removed.
  *
- * The ledger is a plain bounded value. Durable storage needs an additive, owner-approved migration and is NOT built here.
+ * The ledger is a plain bounded value. Phase III WP9 stores it durably on the EXISTING Pattern rows (patternStore.ts); this module
+ * stays the pure arithmetic.
  */
 
 export const PATTERN_WINDOW_DAYS = 56;
@@ -69,9 +70,9 @@ function roleOfTask(state: AppState, taskId: string): string | null {
   return state.categories.find((c) => c.id === task.categoryId)?.systemRole ?? null;
 }
 
-export function detectPatternCandidates(state: AppState, today: LocalDate): PatternCandidate[] {
+/** The observations detection may use: her own tasks' outcomes in the window, never a child's, another person's or a private area's. */
+function* eligibleObservations(state: AppState, today: LocalDate) {
   const start = dayNumber(today) - PATTERN_WINDOW_DAYS;
-  const perDay = new Map<string, { notDone: number; done: number; weekday: number; week: number; date: LocalDate }>();
   for (const o of state.observations) {
     if (o.about.kind !== 'task' || (!NOT_DONE.has(o.outcome) && !DONE.has(o.outcome))) continue;
     const date = o.plannedDate ?? o.logicalDate;
@@ -79,6 +80,20 @@ export function detectPatternCandidates(state: AppState, today: LocalDate): Patt
     const task = state.tasks.find((t) => t.id === o.about.id);
     if (!task || task.scope === 'child' || task.scope === 'coparent-shared') continue; // no profile of a child or another person
     if (PRIVATE_ROLES.has(roleOfTask(state, task.id) ?? '')) continue; // nothing inferred from her private areas
+    yield { o, date };
+  }
+}
+
+/** Phase III WP9: the not-done observations behind a weekday candidate — what its durable EvidenceLinks point at. */
+export function supportingObservationIds(state: AppState, weekday: number, today: LocalDate): string[] {
+  return [...eligibleObservations(state, today)].filter(({ o, date }) => NOT_DONE.has(o.outcome) && weekdayOf(date) === weekday).map(({ o }) => o.id);
+}
+
+export { weekdayOf };
+
+export function detectPatternCandidates(state: AppState, today: LocalDate): PatternCandidate[] {
+  const perDay = new Map<string, { notDone: number; done: number; weekday: number; week: number; date: LocalDate }>();
+  for (const { o, date } of eligibleObservations(state, today)) {
     const entry = perDay.get(date) ?? { notDone: 0, done: 0, weekday: weekdayOf(date), week: weekOf(date), date };
     if (NOT_DONE.has(o.outcome)) entry.notDone += 1;
     else entry.done += 1;

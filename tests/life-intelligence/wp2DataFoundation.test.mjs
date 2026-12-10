@@ -97,7 +97,7 @@ describe('WP2 — meal preparation and cleanup', () => {
 
   test('no prep entered: nothing is estimated', () => {
     const h = heavy().meal('m', { title: 'Tacos', date: DAY, slot: 'dinner' });
-    assert.deepEqual(mealWorkFor(h.state, DAY), { minutes: 0, lines: [{ mealId: h.ids.m, prepMinutes: null, counted: 'not_entered', unlinkedMealTaskOnDay: false }] });
+    assert.deepEqual(mealWorkFor(h.state, DAY), { minutes: 0, lines: [{ mealId: h.ids.m, prepMinutes: null, counted: 'not_entered', unlinkedMealTaskOnDay: false, cleanupMinutes: null }] }); // Phase III WP9: the line also reports cleanup (none entered)
   });
 
   // Phase III WP7 (management direction): an UNLINKED Meals task no longer hides every meal's prep — see wp7Refinement for that

@@ -240,9 +240,19 @@ export const MealPlanEntrySchema = z.strictObject({
   slot: z.enum(MEAL_SLOTS).default('unspecified'),
   status: z.enum(MEAL_STATUSES).default('active'),
   ...mealFacetFields,
+  // Phase III WP9 (Migration A, LOCAL ONLY). Additive, nullable, default "not set".
+  /** Minutes of cleanup she entered. Null: not entered, never estimated. */
+  cleanupMinutes: z.number().int().min(0).max(240).nullable().default(null),
+  /** Whose number prep/cleanup minutes are: 'user' (she entered it) or 'estimate'. Null: no minutes, or written before WP9. */
+  effortSource: z.enum(['user', 'estimate']).nullable().default(null),
+  /** The ONE task that is this meal's preparation. Only this link stops the prep minutes from counting twice (WP7). */
+  prepTaskId: Id.nullable().default(null),
   provenance: ProvenanceSchema,
   scope: Scope,
 });
+
+/** Phase III WP9: a meal written without effort details (every meal before WP9, and every new meal until she adds them). */
+export const emptyMealEffort = (): Pick<MealPlanEntry, 'cleanupMinutes' | 'effortSource' | 'prepTaskId'> => ({ cleanupMinutes: null, effortSource: null, prepTaskId: null });
 
 export const OnboardingSchema = z.strictObject({
   goalIds: z.array(Id).max(50),

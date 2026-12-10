@@ -31,7 +31,8 @@ export const V4_ROW_ADDITIONS = {
   tasks: ['provenance', 'durationSource', ...TASK_FACETS],
   systems: ['provenance', 'subjectMemberId', 'automationMode', 'effortMinutes', 'energyDemand'],
   // `slot` and `status` are Feature 08's: a legacy meal is a live plan with no stated slot, which is exactly what they default to.
-  meals: ['provenance', 'slot', 'status', 'prepMinutes', 'energyDemand'],
+  // Life Intelligence Phase III WP9 (Migration A): three nullable meal fields, each "not set" until she enters it.
+  meals: ['provenance', 'slot', 'status', 'prepMinutes', 'energyDemand', 'cleanupMinutes', 'effortSource', 'prepTaskId'],
   needsMe: ['provenance'],
   oneMoves: ['provenance'],
   discovery: ['provenance'],
