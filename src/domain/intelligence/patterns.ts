@@ -1,3 +1,4 @@
+import { undoneDropObservationIds } from './undoneDrops';
 import type { AppState } from '../state';
 import type { LocalDate } from '../logicalDay';
 import type { DailyLoadOptions } from '../dailyLoadIssues';
@@ -73,8 +74,11 @@ function roleOfTask(state: AppState, taskId: string): string | null {
 /** The observations detection may use: her own tasks' outcomes in the window, never a child's, another person's or a private area's. */
 function* eligibleObservations(state: AppState, today: LocalDate) {
   const start = dayNumber(today) - PATTERN_WINDOW_DAYS;
+  // Phase III WP10: a drop she undid is not evidence that she lets that day's work go.
+  const undone = undoneDropObservationIds(state);
   for (const o of state.observations) {
     if (o.about.kind !== 'task' || (!NOT_DONE.has(o.outcome) && !DONE.has(o.outcome))) continue;
+    if (undone.has(o.id)) continue;
     const date = o.plannedDate ?? o.logicalDate;
     if (dayNumber(date) < start || dayNumber(date) >= dayNumber(today)) continue;
     const task = state.tasks.find((t) => t.id === o.about.id);

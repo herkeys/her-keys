@@ -44,7 +44,7 @@ describe('LI-P2-05: nearly full, exactly full and over capacity are distinct; pr
       assert.match(f.basis, id === 'P02' ? /no minutes to spare/ : /\(87%\)/);
       assert.equal(todaysIssues(s.state, DAY).capacityPressure, null);
       for (const t of s.state.tasks) {
-        assert.equal(issueDropProposal(s.state, DAY, t.id, NOW), null);
+        assert.equal(issueDropProposal(s.state, DAY, t.id, NOW, { accountId: null }), null);
         assert.equal(approveCapacityDropTask(s.state, makeCtx(), t.id), s.state);
         assert.equal(approveDropTask(s.state, makeCtx(), t.id), s.state);
       }

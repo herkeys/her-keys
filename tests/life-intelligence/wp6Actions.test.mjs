@@ -10,7 +10,7 @@ import { dailyLoadOptionsFor } from '../../src/domain/dailyLoadContext.ts';
 import { assessDailyLoadIssues } from '../../src/domain/dailyLoadIssues.ts';
 import { computeDailyLoad } from '../../src/features/daily-load/computeDailyLoad.ts';
 import { projectStateDay } from '../../src/domain/projectDay.ts';
-import { PROPOSAL_TTL_MS, applyDropProposal, issueDropProposal, revalidateDrop } from '../../src/domain/intelligence/approvals.ts';
+import { PROPOSAL_TTL_MS, applyDropProposal, approvalFor, issueDropProposal, revalidateDrop } from '../../src/domain/intelligence/approvals.ts';
 import {
   MAX_LEDGER, applyConfirmedPatterns, candidatesToOffer, confirmPattern, detectPatternCandidates, editPattern, emptyLedger,
   patternsNeedingReview, rejectPattern, removePattern,
@@ -22,7 +22,9 @@ import { completeTask, updateTask } from '../../src/domain/tasks.ts';
 import { DAY, at, household, makeCtx, NOW } from './scenarios.mjs';
 
 const today = { kind: 'day', date: DAY };
-const approved = { approvedBy: 'user' };
+// Phase III WP10: a proposal is bound to the signed-in account (none here) and approved by its key.
+const SESSION = { accountId: null };
+const bindingOf = (state) => ({ accountId: null, userId: state.user.id, householdId: state.household.id, taskStatus: 'open' });
 
 /** An overlap is the verdict Today shows first, AND there is genuine capacity pressure underneath it. */
 function overlapAndPressure() {
@@ -53,9 +55,9 @@ describe('OD-LI-06: a drop is offered when capacity pressure exists, even if ano
   test('approved, revalidated, applied through the existing boundary: archived (not deleted), recorded, observed', () => {
     const h = overlapAndPressure();
     const ctx = makeCtx();
-    const p = issueDropProposal(h.state, DAY, h.ids.fence, NOW);
+    const p = issueDropProposal(h.state, DAY, h.ids.fence, NOW, SESSION);
     assert.ok(p);
-    const out = applyDropProposal(h.state, ctx, p, approved);
+    const out = applyDropProposal(h.state, ctx, p, approvalFor(p), SESSION);
     assert.equal(out.status, 'applied');
     const task = out.state.tasks.find((t) => t.id === h.ids.fence);
     assert.equal(task.status, 'archived');
@@ -68,9 +70,9 @@ describe('OD-LI-06: a drop is offered when capacity pressure exists, even if ano
   test('idempotent: the same approval twice changes nothing the second time', () => {
     const h = overlapAndPressure();
     const ctx = makeCtx();
-    const p = issueDropProposal(h.state, DAY, h.ids.fence, NOW);
-    const first = applyDropProposal(h.state, ctx, p, approved);
-    const second = applyDropProposal(first.state, ctx, p, approved);
+    const p = issueDropProposal(h.state, DAY, h.ids.fence, NOW, SESSION);
+    const first = applyDropProposal(h.state, ctx, p, approvalFor(p), SESSION);
+    const second = applyDropProposal(first.state, ctx, p, approvalFor(p), SESSION);
     assert.equal(second.status, 'already_applied');
     assert.equal(second.state, first.state);
   });
@@ -78,20 +80,20 @@ describe('OD-LI-06: a drop is offered when capacity pressure exists, even if ano
   test('a second, different capacity decision on the same day conflicts and needs her to decide again', () => {
     const h = overlapAndPressure();
     const ctx = makeCtx();
-    const p1 = issueDropProposal(h.state, DAY, h.ids.fence, NOW);
-    const p2 = issueDropProposal(h.state, DAY, h.ids.pantry, NOW);
-    const first = applyDropProposal(h.state, ctx, p1, approved);
-    const second = applyDropProposal(first.state, ctx, p2, approved);
+    const p1 = issueDropProposal(h.state, DAY, h.ids.fence, NOW, SESSION);
+    const p2 = issueDropProposal(h.state, DAY, h.ids.pantry, NOW, SESSION);
+    const first = applyDropProposal(h.state, ctx, p1, approvalFor(p1), SESSION);
+    const second = applyDropProposal(first.state, ctx, p2, approvalFor(p2), SESSION);
     assert.deepEqual([second.status, second.reason], ['refused', 'conflicting_decision']);
     const kept = keepCapacityPlan(h.state, ctx);
-    if (kept !== h.state) assert.equal(applyDropProposal(kept, ctx, p1, approved).reason, 'conflicting_decision');
+    if (kept !== h.state) assert.equal(applyDropProposal(kept, ctx, p1, approvalFor(p1), SESSION).reason, 'conflicting_decision');
   });
 
   test('never without her approval; an approval that is not hers (e.g. a model) is refused', () => {
     const h = overlapAndPressure();
-    const p = issueDropProposal(h.state, DAY, h.ids.fence, NOW);
+    const p = issueDropProposal(h.state, DAY, h.ids.fence, NOW, SESSION);
     for (const a of [null, { approvedBy: 'gemini' }, { approvedBy: 'system' }]) {
-      const out = applyDropProposal(h.state, makeCtx(), p, a);
+      const out = applyDropProposal(h.state, makeCtx(), p, a, SESSION);
       assert.deepEqual([out.status, out.reason, out.state], ['refused', 'not_approved', h.state]);
     }
   });
@@ -99,16 +101,16 @@ describe('OD-LI-06: a drop is offered when capacity pressure exists, even if ano
   test('stale proposals are rejected: edited task, expired, another day', () => {
     const h = overlapAndPressure();
     const ctx = makeCtx();
-    const p = issueDropProposal(h.state, DAY, h.ids.fence, NOW);
+    const p = issueDropProposal(h.state, DAY, h.ids.fence, NOW, SESSION);
     const edited = updateTask(h.state, makeCtx(NOW + 60_000), h.ids.fence, { title: 'Paint the fence white' });
-    assert.equal(applyDropProposal(edited, ctx, p, approved).reason, 'changed_since_proposed');
-    assert.equal(applyDropProposal(h.state, makeCtx(NOW + PROPOSAL_TTL_MS + 1), p, approved).reason, 'expired');
-    assert.equal(applyDropProposal(h.state, makeCtx(NOW, '2026-09-17'), p, approved).reason, 'wrong_day');
+    assert.equal(applyDropProposal(edited, ctx, p, approvalFor(p), SESSION).reason, 'changed_since_proposed');
+    assert.equal(applyDropProposal(h.state, makeCtx(NOW + PROPOSAL_TTL_MS + 1), p, approvalFor(p), SESSION).reason, 'expired');
+    assert.equal(applyDropProposal(h.state, makeCtx(NOW, '2026-09-17'), p, approvalFor(p), SESSION).reason, 'wrong_day');
   });
 
   test('the task must still exist and be open', () => {
     const h = overlapAndPressure();
-    const p = issueDropProposal(h.state, DAY, h.ids.fence, NOW);
+    const p = issueDropProposal(h.state, DAY, h.ids.fence, NOW, SESSION);
     const gone = { ...h.state, tasks: h.state.tasks.filter((t) => t.id !== h.ids.fence) };
     assert.equal(revalidateDrop(gone, DAY, NOW, p), 'task_missing');
     const done = completeTask(h.state, makeCtx(), h.ids.fence);
@@ -117,27 +119,32 @@ describe('OD-LI-06: a drop is offered when capacity pressure exists, even if ano
 
   test('never an important responsibility, never something handed to another person', () => {
     const h = overlapAndPressure();
-    assert.equal(issueDropProposal(h.state, DAY, h.ids.filing, NOW), null, 'a fixed task is never offered');
-    const forged = { kind: 'drop_task', taskId: h.ids.filing, logicalDate: DAY, taskUpdatedAt: h.state.tasks.find((t) => t.id === h.ids.filing).updatedAt, issuedAtMs: NOW };
-    assert.equal(applyDropProposal(h.state, makeCtx(), forged, approved).reason, 'important_responsibility');
+    assert.equal(issueDropProposal(h.state, DAY, h.ids.filing, NOW, SESSION), null, 'a fixed task is never offered');
+    const forged = { kind: 'drop_task', ...bindingOf(h.state), taskId: h.ids.filing, logicalDate: DAY, taskUpdatedAt: h.state.tasks.find((t) => t.id === h.ids.filing).updatedAt, issuedAtMs: NOW };
+    assert.equal(applyDropProposal(h.state, makeCtx(), forged, approvalFor(forged), SESSION).reason, 'important_responsibility');
     const handed = delegate(h.state, makeCtx(), { about: { kind: 'task', id: h.ids.pantry }, to: { kind: 'person', id: h.ids.dana } });
-    assert.equal(issueDropProposal(handed, DAY, h.ids.pantry, NOW), null);
-    const p = issueDropProposal(h.state, DAY, h.ids.pantry, NOW);
-    assert.equal(applyDropProposal(handed, makeCtx(), p, approved).reason, 'involves_another_member');
+    assert.equal(issueDropProposal(handed, DAY, h.ids.pantry, NOW, SESSION), null);
+    const p = issueDropProposal(h.state, DAY, h.ids.pantry, NOW, SESSION);
+    assert.equal(applyDropProposal(handed, makeCtx(), p, approvalFor(p), SESSION).reason, 'involves_another_member');
   });
 
   test('a proposal for a task the capacity check does not offer, or on a day with no conflict, does nothing', () => {
     const calm = household().task('t', { title: 'Water plants', categoryId: 'cat-home', durationMinutes: 10, plan: today });
-    const forged = { kind: 'drop_task', taskId: calm.ids.t, logicalDate: DAY, taskUpdatedAt: calm.state.tasks[0].updatedAt, issuedAtMs: NOW };
-    const out = applyDropProposal(calm.state, makeCtx(), forged, approved);
+    const forged = { kind: 'drop_task', ...bindingOf(calm.state), taskId: calm.ids.t, logicalDate: DAY, taskUpdatedAt: calm.state.tasks[0].updatedAt, issuedAtMs: NOW };
+    const out = applyDropProposal(calm.state, makeCtx(), forged, approvalFor(forged), SESSION);
     assert.deepEqual([out.reason, out.state], ['no_capacity_conflict', calm.state]);
   });
 
   test('no alternative write path: approvals.ts writes nothing itself and reaches state only through the existing boundary', () => {
     const src = readFileSync('src/domain/intelligence/approvals.ts', 'utf8');
     assert.doesNotMatch(src, /tasks:\s*state\.tasks|actions:\s*\[|\.\.\.state,|status:\s*'archived'/);
-    assert.match(src, /import \{ approveCapacityDropTask \} from '\.\.\/recommendationActions'/);
-    for (const f of ['src/domain/intelligence/approvals.ts', 'src/domain/intelligence/patterns.ts']) assert.doesNotMatch(readFileSync(f, 'utf8'), /fetch\(|supabase|AsyncStorage|gemini/i, f);
+    // Phase III WP10: approvals.ts also imports the boundary's own eligibility check; the boundary import is still required,
+    // and the same no-write check now also covers the undo (recovery.ts) and undoneDrops.ts.
+    assert.match(src, /import \{ approveCapacityDropTask,[^}]*\} from '\.\.\/recommendationActions'/);
+    for (const f of ['src/domain/intelligence/recovery.ts', 'src/domain/intelligence/undoneDrops.ts']) {
+      assert.doesNotMatch(readFileSync(f, 'utf8'), /tasks:\s*state\.tasks|actions:\s*\[|\.\.\.state,|status:\s*'(?:archived|open)'/, f);
+    }
+    for (const f of ['src/domain/intelligence/approvals.ts', 'src/domain/intelligence/patterns.ts', 'src/domain/intelligence/recovery.ts', 'src/domain/intelligence/undoneDrops.ts']) assert.doesNotMatch(readFileSync(f, 'utf8'), /fetch\(|supabase|AsyncStorage|gemini/i, f);
   });
 });
 
