@@ -2,7 +2,7 @@ import { computeDailyLoad, formatTime } from '../../daily-load/computeDailyLoad'
 import { describeLoad } from '../../daily-load/describeLoad';
 import { dailyLoadDecisionFor } from '../../../domain/dailyLoadDecisions';
 import { assessDailyLoadIssues } from '../../../domain/dailyLoadIssues';
-import { dailyLoadOptionsFor } from '../../../domain/dailyLoadContext';
+import { sharedDailyLoadOptions } from '../../../domain/dailyLoadContext';
 import { logicalDateAt, wallClockMinutesAt, zonedTimeToEpochMs } from '../../../domain/logicalDay';
 import { projectStateDay } from '../../../domain/projectDay';
 import { attentionFor } from '../../../domain/reasoning/attention';
@@ -81,7 +81,7 @@ export function buildTodayView(input: TodayInput): TodayView {
   // The day, judged by the established Daily Load reasoning.
   const day = projectStateDay(state, today);
   const assessment = computeDailyLoad(day.events, day.tasks);
-  const issues = assessDailyLoadIssues(day.events, day.tasks, assessment, dailyLoadOptionsFor(state, today));
+  const issues = assessDailyLoadIssues(day.events, day.tasks, assessment, sharedDailyLoadOptions(state, today));
   const timing = dailyLoadDecisionFor(state, today);
 
   // The briefing foundation (`sinceMs` is the start of the logical day: a boundary, not a stored marker).

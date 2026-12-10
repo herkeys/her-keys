@@ -1,8 +1,7 @@
 import { loadTierForBufferWith } from '../../../domain/loadThresholds';
 import type { LocalDate } from '../../../domain/logicalDay';
 import type { AppState } from '../../../domain/state';
-import { dailyLoadOptionsFor } from '../../../domain/dailyLoadContext';
-import { capacityWindowFor } from '../../../domain/structure';
+import { sharedCapacityWindow, sharedDailyLoadOptions } from '../../../domain/dailyLoadContext';
 import { actionAvailability } from './actions';
 import { assessFoundation, capacityStateOf, dedupeMissing, estimatedDurationsOf, takesPartInCapacity } from './capacity';
 import { collectDayItems } from './collect';
@@ -59,7 +58,7 @@ export function projectCalendarDay({ state, date, today, nowMs, includeActions =
     return { ...base, conflicts: [], narrowTransitions: [], unplacedItems: [], openWindows: [], capacityState: null, unknownStates: [], availableActions };
   }
 
-  const householdWindow = capacityWindowFor(state);
+  const householdWindow = sharedCapacityWindow(state);
   const requiredBuffer = householdWindow.transitionBufferMinutes;
   const window = capacityWindowIn(frame, householdWindow);
   const nowMinute = mode === 'today' ? minuteOf(frame, nowMs) : null;
@@ -80,7 +79,7 @@ export function projectCalendarDay({ state, date, today, nowMs, includeActions =
     );
   const unplacedItems: UnplacedItem[] = placements.map((placement) => placement.unplaced);
 
-  const issues = assessFoundation(items, date, dailyLoadOptionsFor(state, date));
+  const issues = assessFoundation(items, date, sharedDailyLoadOptions(state, date));
   const conflicts = buildConflicts({ items, timed, issues, transitions, placements, mode });
 
   // What was NOT known. Durations of tasks that take part in the day's capacity (overdue ones do not), unknown travel

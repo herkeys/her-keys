@@ -1,5 +1,5 @@
 import { assessDailyLoadIssues } from './dailyLoadIssues';
-import { dailyLoadOptionsFor } from './dailyLoadContext';
+import { sharedDailyLoadOptions } from './dailyLoadContext';
 import { computeDailyLoad } from '../features/daily-load/computeDailyLoad';
 import type { TransitionContext } from './context';
 import { addDays, type LocalDate } from './logicalDay';
@@ -30,7 +30,7 @@ export function tomorrowPreview(state: AppState, ctx: TransitionContext): Tomorr
   const date = addDays(ctx.today, 1);
   const day = projectStateDay(state, date);
   const assessment = computeDailyLoad(day.events, day.tasks);
-  const issues = assessDailyLoadIssues(day.events, day.tasks, assessment, dailyLoadOptionsFor(state, date));
+  const issues = assessDailyLoadIssues(day.events, day.tasks, assessment, sharedDailyLoadOptions(state, date));
 
   const fixedCommitmentCount = day.events.filter((event) => event.commitment === 'fixed').length;
   const overlapCount = issues.overlaps.length;

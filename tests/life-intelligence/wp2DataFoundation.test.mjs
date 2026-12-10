@@ -22,6 +22,10 @@ import { reasonAboutLife } from '../../src/domain/intelligence/lifeReasoning.ts'
 import { materializeDemoState } from '../../src/data/seed/demoHousehold.ts';
 import { DAY, NOW, TZ, at, household, irregularSchedule } from './scenarios.mjs';
 
+// Phase III WP11 (disclosed): these tests certify the ENABLED path, which since WP11 is only the fictional demo household with
+// the experimental flag on. Every shared-path call below runs on(state); the disabled path is certified in wp11DisabledPath.
+process.env.EXPO_PUBLIC_HERKEYS_LIFE_INTELLIGENCE = '1';
+const on = (state) => ({ ...state, origin: 'demo' });
 const plannedToday = { kind: 'day', date: DAY };
 const baseline = (state, date) => {
   const day = projectStateDay(state, date);
@@ -35,9 +39,9 @@ describe('WP2 — capacity profile is an input to the one Daily Load reasoning',
     for (let i = -3; i <= 10; i++) {
       const date = addDays(DAY, i);
       const before = baseline(plain, date);
-      const after = dailyLoadFor(plain, date).issues;
+      const after = dailyLoadFor(on(plain), date).issues;
       assert.deepEqual(after, before, date);
-      assert.equal(loadTierForDay(plain, date), before.tier, date);
+      assert.equal(loadTierForDay(on(plain), date), before.tier, date);
     }
   });
 
@@ -49,29 +53,29 @@ describe('WP2 — capacity profile is an input to the one Daily Load reasoning',
     const h = household()
       .event('work', { title: 'Office', categoryId: 'cat-work', startsAt: at(9), endsAt: at(17) })
       .task('a', { title: 'Paint the fence', categoryId: 'cat-home', durationMinutes: 300, plan: plannedToday });
-    assert.equal(todaysIssues(h.state, DAY).capacityPressure, null, 'default 06:00–22:00 leaves 480 minutes');
+    assert.equal(todaysIssues(on(h.state), DAY).capacityPressure, null, 'default 06:00–22:00 leaves 480 minutes');
     const narrow = setCapacity(h.state, h.ctx, { dayStartMinutes: 7 * 60, dayEndMinutes: 19 * 60 });
-    const issues = todaysIssues(narrow, DAY);
+    const issues = todaysIssues(on(narrow), DAY);
     assert.equal(issues.capacityPressure?.availableMinutes, 240);
     assert.equal(issues.capacityPressure?.pressureMinutes, 60);
     assert.equal(issues.capacityPressure?.largestTaskId, h.ids.a);
-    assert.equal(dailyLoadFor(narrow, DAY).issues.tier, issues.tier);
+    assert.equal(dailyLoadFor(on(narrow), DAY).issues.tier, issues.tier);
   });
 
   test('a night-shift profile is open under her window and tight under the default', () => {
-    assert.equal(todaysIssues(irregularSchedule({ withProfile: false }).state, DAY).tier, 'tight');
-    assert.equal(todaysIssues(irregularSchedule({ withProfile: true }).state, DAY).tier, 'open');
+    assert.equal(todaysIssues(on(irregularSchedule({ withProfile: false }).state), DAY).tier, 'tight');
+    assert.equal(todaysIssues(on(irregularSchedule({ withProfile: true }).state), DAY).tier, 'open');
   });
 
   test('her transition buffer is used and the copy names it as hers, never as a default', () => {
     const h = household()
       .event('a', { title: 'Meeting', categoryId: 'cat-work', startsAt: at(9), endsAt: at(10) })
       .event('b', { title: 'Pickup', categoryId: 'cat-kids', startsAt: at(10, 30), endsAt: at(11) });
-    assert.equal(todaysIssues(h.state, DAY).tier, 'tight', '30 minutes against the default 45');
+    assert.equal(todaysIssues(on(h.state), DAY).tier, 'tight', '30 minutes against the default 45');
     const relaxed = setCapacity(h.state, h.ctx, { transitionBufferMinutes: 20 });
-    assert.equal(todaysIssues(relaxed, DAY).tier, 'open');
+    assert.equal(todaysIssues(on(relaxed), DAY).tier, 'open');
     const careful = setCapacity(h.state, h.ctx, { transitionBufferMinutes: 60 });
-    const issues = todaysIssues(careful, DAY);
+    const issues = todaysIssues(on(careful), DAY);
     assert.equal(issues.transitionConflict?.requiredBufferMinutes, 60);
     assert.equal(dailyLoadOptionsFor(careful, DAY).bufferSource, 'her_setting');
     assert.match(shortfallReason(30, 60, 'her_setting'), /the 60 you set/);
@@ -87,9 +91,9 @@ describe('WP2 — meal preparation and cleanup', () => {
 
   test('prep she entered counts as demand and is never a drop candidate', () => {
     const plain = heavy();
-    assert.equal(todaysIssues(plain.state, DAY).capacityPressure, null);
+    assert.equal(todaysIssues(on(plain.state), DAY).capacityPressure, null);
     const withMeal = plain.meal('m', { title: 'Lasagna', date: DAY, slot: 'dinner' }, 75);
-    const pressure = todaysIssues(withMeal.state, DAY).capacityPressure;
+    const pressure = todaysIssues(on(withMeal.state), DAY).capacityPressure;
     assert.equal(pressure?.neededMinutes, 275);
     assert.equal(pressure?.pressureMinutes, 35);
     assert.ok(pressure.candidates.every((c) => c.taskId !== withMeal.ids.m));
@@ -110,7 +114,7 @@ describe('WP2 — meal preparation and cleanup', () => {
     const work = mealWorkFor(h.state, DAY);
     assert.equal(work.minutes, 0);
     assert.equal(work.lines[0].counted, 'covered_by_meal_task');
-    assert.equal(todaysIssues(h.state, DAY).capacityPressure, null, '200 + 30 fits in 240');
+    assert.equal(todaysIssues(on(h.state), DAY).capacityPressure, null, '200 + 30 fits in 240');
   });
 
   test('archived meals and other days do not count', () => {
@@ -132,7 +136,7 @@ describe('WP2 — one capacity arithmetic', () => {
     const intel = dayCapacityFor(h.state, DAY);
     assert.equal(intel.availableMinutes, shared.availableMinutes);
     assert.equal(intel.neededMinutes, shared.neededMinutes);
-    assert.equal(intel.tier, todaysIssues(h.state, DAY).tier);
+    assert.equal(intel.tier, todaysIssues(on(h.state), DAY).tier);
   });
 
   test('read-only busy time reduces availability and is never an overlap or a candidate', () => {

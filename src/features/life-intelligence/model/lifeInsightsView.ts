@@ -24,7 +24,7 @@ export const MAX_INSIGHTS = 3;
 const TODAY_OWNED: ReadonlySet<FindingCode> = new Set(['fixed_overlap', 'transition_too_tight', 'capacity_pressure']);
 const RANK: Record<Severity, number> = { essential: 0, important: 1, helpful: 2 };
 
-const TITLES: Record<FindingCode, string> = {
+export const FINDING_TITLES: Record<FindingCode, string> = {
   fixed_overlap: 'Two fixed plans overlap',
   child_coverage_gap: 'A child’s plan has no one on it',
   delegation_unconfirmed: 'Still waiting on an answer',
@@ -93,7 +93,7 @@ export function lifeInsightsFor(state: AppState, nowMs: number, today: LocalDate
     key: f.id,
     code: f.code,
     severity: f.severity,
-    title: TITLES[f.code],
+    title: FINDING_TITLES[f.code],
     text: renderForDevice(f.basis, refs),
     why: renderForDevice(f.value, refs),
   }));

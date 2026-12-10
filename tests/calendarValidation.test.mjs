@@ -135,7 +135,9 @@ describe('Feature 03 does not run recurrence, routines or scheduling', () => {
       // nothing here adds a mutation, and `removeDependency` (the correction path) is still not Calendar's to call.
       // Life Intelligence Phase II (WP2, OD-LI-02): `capacityWindowFor` added deliberately. It is a pure READ of the household's
       // capacity profile (defaults when unset) so Calendar's window matches Today's; it mutates nothing.
-      structure: ['capacityWindowFor', 'standingOf'],
+      // Life Intelligence Phase III (WP11): NARROWED back. Calendar reads the window through dailyLoadContext's gated
+      // `sharedCapacityWindow` (the product window unless Life Intelligence is active), so it no longer imports `capacityWindowFor`.
+      structure: ['standingOf'],
       responsibility: ['needsMePersonally'],
     });
   });

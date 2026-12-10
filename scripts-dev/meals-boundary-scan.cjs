@@ -2310,6 +2310,7 @@ const LATER_FEATURES = [
       /^supabase\/tests\/li03-upgrade\.mjs$/,
       /^supabase\/tools\/li03-fingerprint\.mjs$/,
       /^supabase\/tools\/baselines\/li03-local-fingerprint\.json$/,
+      /^docs\/life-intelligence\/evidence\/phase3-wp[0-9]+-[a-z0-9-]+\.json$/,
     ],
     // Phase III WP9: two additive migrations authorized for the LOCAL database only (management, Phase III).
     migrations: ['supabase/migrations/20261210090000_li03_capacity_meal_effort.sql', 'supabase/migrations/20261210091000_li03_pattern_ledger.sql'],
@@ -2340,13 +2341,13 @@ const LATER_FEATURES = [
       ['supabase/config.toml', 'WP3: register the experimental herkeys-life-reasoning function with verify_jwt = true; not deployed'],
       ['supabase/functions/.env.example', 'WP3: document the experimental, evaluation-only Life Intelligence variables with empty values'],
       ['src/domain/recommendationActions.ts', 'WP6 (OD-LI-06): approveCapacityDropTask, the same drop record/observation/archive eligible while capacity pressure exists under another primary issue; approveDropTask unchanged. Phase III WP10: the boundary itself refuses child, shared, delegated, fixed, high/critical and other-household tasks (capacityDropRefusal), and undoCapacityDropTask reverses a drop of today only while the task is exactly as the drop left it'],
-      ['src/features/today/TodayBriefing.tsx', 'WP5: one experimental insights card after Today\'s own sections; renders nothing unless the demo-only flag is on'],
+      ['src/features/today/TodayBriefing.tsx', 'WP5: one experimental insights card after Today\'s own sections; renders nothing unless the demo-only flag is on. WP11: the experimental lab directly after it, under the same flag AND the fictional demo household'],
       ['src/features/talk-it-out/TalkItOutView.tsx', 'WP5: one experimental insights panel above the unchanged conversation; renders nothing unless the demo-only flag is on'],
       ['tests/localNotificationArchitecture.test.mjs', 'WP3: register the reviewed herkeys-life-reasoning function (no notification path) in the existing review list; no assertion changed'],
       // Phase III WP9 (Migration B): the pattern ledger lives on the EXISTING Pattern; Migration A on MealPlanEntry/CapacityProfile.
       ['src/domain/foundation/pattern.ts', 'WP9: five nullable ledger fields on the existing Pattern (minutes kept free, decision day, evidence, review flag)'],
       ['src/domain/patterns.ts', 'WP9: proposePattern writes the new Pattern fields as "not set"'],
-      ['src/domain/meals.ts', 'WP9: addMeal writes the three new MealPlanEntry fields as "not set"'],
+      ['src/domain/meals.ts', 'WP9: addMeal writes the three new MealPlanEntry fields as "not set". WP11: setMealEffort, her typed prep/cleanup minutes and a prep-task link under the database guard\'s own rule (open, same household, never owner-private)'],
       ['tests/foundationAcceptance.test.mjs', 'WP9: one meal literal gains the three nullable Migration A fields; no assertion changed'],
       ['tests/foundationAcceptance3.test.mjs', 'WP9: one meal literal gains the three nullable Migration A fields; no assertion changed'],
       ['tests/meals/mealPlanEntry.test.mjs', 'WP9: the meal builder gains the three nullable Migration A fields; no assertion changed'],

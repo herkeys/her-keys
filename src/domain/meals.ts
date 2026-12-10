@@ -71,7 +71,9 @@ export type MealRefusal =
   | 'not-found'
   | 'archived'
   | 'stale'
-  | 'exists';
+  | 'exists'
+  | 'invalid-minutes'
+  | 'invalid-prep-task';
 
 export interface MealResult {
   state: AppState;
@@ -176,6 +178,49 @@ export function updateMeal(state: AppState, _ctx: TransitionContext, id: string,
 
   if (title === current.title && date === current.date && slot === current.slot) return { state, refusal: null, id };
   return { state: replaceMeal(state, { ...current, title, date, slot }), refusal: null, id };
+}
+
+/** Phase III WP11: what she enters about a meal's work. Each field: omitted = unchanged, null = cleared. */
+export interface MealEffortPatch {
+  prepMinutes?: number | null;
+  cleanupMinutes?: number | null;
+  prepTaskId?: string | null;
+}
+
+/** The owner-private scopes (`owner_profile_id` set on push). A household meal may never point at one of these. */
+const OWNER_PRIVATE_SCOPES: ReadonlySet<string> = new Set(['personal', 'professional', 'coparent-shared']);
+const isEffortMinutes = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 240;
+
+/**
+ * Phase III WP11: her own prep and cleanup minutes and the task that IS this meal's preparation. Minutes she types are `user`
+ * effort (never estimated here). The link follows the same rule the database guard enforces (Migration A): an open task in this
+ * household that is not owner-private. Same entry, same id; nothing else on the meal changes.
+ */
+export function setMealEffort(state: AppState, _ctx: TransitionContext, id: string, patch: MealEffortPatch, expected?: MealSnapshot): MealResult {
+  const current = state.meals.find((meal) => meal.id === id);
+  if (current === undefined) return refuse(state, 'not-found', id);
+  if (current.status === 'archived') return refuse(state, 'archived', id);
+  if (expected !== undefined && !sameSnapshot(expected, snapshotOfMeal(current))) return refuse(state, 'stale', id);
+  for (const key of ['prepMinutes', 'cleanupMinutes'] as const) {
+    const v = patch[key];
+    if (v !== undefined && v !== null && !isEffortMinutes(v)) return refuse(state, 'invalid-minutes', id);
+  }
+  if (patch.prepTaskId !== undefined && patch.prepTaskId !== null) {
+    const task = state.tasks.find((t) => t.id === patch.prepTaskId);
+    const category = task ? state.categories.find((c) => c.id === task.categoryId) : undefined;
+    if (!task || task.status !== 'open' || OWNER_PRIVATE_SCOPES.has(task.scope) || category?.householdId !== state.household.id) {
+      return refuse(state, 'invalid-prep-task', id);
+    }
+  }
+  const prepMinutes = patch.prepMinutes === undefined ? current.prepMinutes : patch.prepMinutes;
+  const cleanupMinutes = patch.cleanupMinutes === undefined ? current.cleanupMinutes : patch.cleanupMinutes;
+  const prepTaskId = patch.prepTaskId === undefined ? current.prepTaskId : patch.prepTaskId;
+  const typedMinutes = patch.prepMinutes !== undefined || patch.cleanupMinutes !== undefined;
+  const effortSource = prepMinutes === null && cleanupMinutes === null ? null : typedMinutes ? 'user' : current.effortSource;
+  if (prepMinutes === current.prepMinutes && cleanupMinutes === current.cleanupMinutes && prepTaskId === current.prepTaskId && effortSource === current.effortSource) {
+    return { state, refusal: null, id };
+  }
+  return { state: replaceMeal(state, { ...current, prepMinutes, cleanupMinutes, prepTaskId, effortSource }), refusal: null, id };
 }
 
 /**

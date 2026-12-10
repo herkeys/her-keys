@@ -4,7 +4,8 @@ import { assessDailyLoadIssues, type DailyLoadIssues, type DailyLoadOptions } fr
 import { logicalDateAt, type LocalDate } from './logicalDay';
 import { projectStateDay } from './projectDay';
 import type { AppState, MealPlanEntry, Task } from './state';
-import { capacityWindowFor } from './structure';
+import { lifeIntelligenceConfigured } from '../config/lifeIntelligence';
+import { capacityWindowFor, type CapacityWindow } from './structure';
 
 /**
  * WP2 / OD-LI-02. The ONE place Daily Load learns about the household: its capacity profile and the household work she entered
@@ -69,6 +70,30 @@ export function mealWorkFor(state: AppState, date: LocalDate): { minutes: number
   return { minutes, lines };
 }
 
+/**
+ * Phase III WP11 — THE DISABLED PATH. WP2 made Today, Calendar, Premium review, the tier, the preview, the schedule card and the
+ * approval boundary read her stored capacity profile and meal effort. A presentation flag alone did not isolate that: an existing
+ * household with a stored profile or meal minutes would have seen different verdicts. Every SHARED consumer therefore reads
+ * `sharedDailyLoadOptions` / `sharedCapacityWindow`, which are exactly the pre-WP2 inputs (no options; the product window)
+ * unless Life Intelligence is active: the fictional demo household AND the experimental flag. A real household ("empty" origin)
+ * can never be active, whatever the flag says. The intelligence layer keeps `dailyLoadOptionsFor` and renders only when active.
+ */
+export function personalCapacityActive(state: Pick<AppState, 'origin'>): boolean {
+  return state.origin === 'demo' && lifeIntelligenceConfigured() === '1';
+}
+
+/** What every shared consumer passed before WP2: nothing. */
+export const PRE_LIFE_INTELLIGENCE_OPTIONS: DailyLoadOptions = Object.freeze({});
+
+export function sharedDailyLoadOptions(state: AppState, date: LocalDate): DailyLoadOptions {
+  return personalCapacityActive(state) ? dailyLoadOptionsFor(state, date) : PRE_LIFE_INTELLIGENCE_OPTIONS;
+}
+
+export function sharedCapacityWindow(state: AppState): CapacityWindow {
+  return personalCapacityActive(state) ? capacityWindowFor(state) : capacityWindowFor({ capacity: null });
+}
+
+/** The PERSONALISED options (her window, buffer, meal work). Shared consumers use `sharedDailyLoadOptions` instead. */
 export function dailyLoadOptionsFor(state: AppState, date: LocalDate): DailyLoadOptions {
   return {
     window: capacityWindowFor(state),
@@ -81,5 +106,5 @@ export function dailyLoadOptionsFor(state: AppState, date: LocalDate): DailyLoad
 export function dailyLoadFor(state: AppState, date: LocalDate): { day: ReturnType<typeof projectStateDay>; assessment: DailyLoadAssessment; issues: DailyLoadIssues } {
   const day = projectStateDay(state, date);
   const assessment = computeDailyLoad(day.events, day.tasks);
-  return { day, assessment, issues: assessDailyLoadIssues(day.events, day.tasks, assessment, dailyLoadOptionsFor(state, date)) };
+  return { day, assessment, issues: assessDailyLoadIssues(day.events, day.tasks, assessment, sharedDailyLoadOptions(state, date)) };
 }
