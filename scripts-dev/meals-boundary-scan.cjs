@@ -2347,6 +2347,7 @@ const LATER_FEATURES = [
       // Phase III WP9 (Migration B): the pattern ledger lives on the EXISTING Pattern; Migration A on MealPlanEntry/CapacityProfile.
       ['src/domain/foundation/pattern.ts', 'WP9: five nullable ledger fields on the existing Pattern (minutes kept free, decision day, evidence, review flag)'],
       ['src/domain/patterns.ts', 'WP9: proposePattern writes the new Pattern fields as "not set"'],
+      ['tests/meals/boundary.test.mjs', 'WP13: the exact MealPlanEntry field list names the three WP9 fields (documented allow-list expansion; still exact)'],
       ['src/domain/meals.ts', 'WP9: addMeal writes the three new MealPlanEntry fields as "not set". WP11: setMealEffort, her typed prep/cleanup minutes and a prep-task link under the database guard\'s own rule (open, same household, never owner-private)'],
       ['tests/foundationAcceptance.test.mjs', 'WP9: one meal literal gains the three nullable Migration A fields; no assertion changed'],
       ['tests/foundationAcceptance3.test.mjs', 'WP9: one meal literal gains the three nullable Migration A fields; no assertion changed'],

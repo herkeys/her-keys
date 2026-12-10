@@ -46,7 +46,10 @@ describe('[BV] the semantic-boundary scan', () => {
     assert.equal(status, 0);
     assert.deepEqual(result.facts.newMigrations, ['supabase/migrations/20260921160000_f08_meal_slot_and_status.sql']);
     assert.deepEqual(result.facts.newDurableSchemas, []);
-    assert.deepEqual(result.facts.mealPlanEntryFieldsAdded, ['slot', 'status'], 'MealPlanEntry gained exactly the two authorized fields');
+    // Still an EXACT list. Feature 08's two fields, plus exactly the three that Life Intelligence Phase III WP9 (OD-LI-02,
+    // Migration A, owner-authorized) declares as its lane's `mealFields`: her typed cleanup minutes, whose effort it is, and the
+    // household task that IS the meal's prep. Any other field on MealPlanEntry still fails here.
+    assert.deepEqual(result.facts.mealPlanEntryFieldsAdded, ['cleanupMinutes', 'effortSource', 'prepTaskId', 'slot', 'status'], 'MealPlanEntry gained exactly the authorized fields (F08: slot, status; LI WP9: cleanupMinutes, effortSource, prepTaskId)');
     assert.deepEqual([result.facts.newTables, result.facts.newRootCollections, result.facts.newSyncKinds], [[], [], []]);
     // The scan SEES every sync kind a later lane added — core and foundation-manifest alike — before subtracting it (HK13-D22).
     assert.deepEqual([...result.facts.laterSyncKinds].sort(), ['lifeRecord', 'lifeRecordLink', 'opportunity', 'personContext', 'personTaskLink', 'rebuildFocus', 'rebuildFocusLink']);
