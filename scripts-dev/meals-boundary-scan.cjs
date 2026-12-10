@@ -2287,6 +2287,25 @@ const LATER_FEATURES = [
       ['scripts-dev/meals-boundary-scan.cjs', 'Register only this Build 5 presentation lane; all boundary assertions remain enforced'],
     ],
   },
+  {
+    id: 'HK-LIFE-INTELLIGENCE-01 Phase I proof of concept (projection + deterministic reasoning + validated model contract; not wired to any screen)',
+    branch: null,
+    owned: [
+      /^src\/domain\/intelligence\/[A-Za-z]+\.ts$/,
+      /^tests\/life-intelligence\/[A-Za-z]+(?:\.test)?\.mjs$/,
+      /^tests\/life-intelligence\/README\.md$/,
+      /^docs\/life-intelligence\/[A-Z_]+\.md$/,
+      /^docs\/life-intelligence\/evidence\/eval-(?:results\.json|table\.md)$/,
+    ],
+    migrations: [],
+    // A TRANSIENT validator for a model's answer: parsed and discarded, never persisted, synced or added to AppState.
+    schemas: ['ProviderAnswerSchema'],
+    rootCollections: [], syncKinds: [],
+    shared: [
+      ['package.json', 'HK-LIFE-INTELLIGENCE-01: add the offline eval:life-intelligence script only; no dependency or version changes'],
+      ['scripts-dev/meals-boundary-scan.cjs', 'Register only this Life Intelligence lane; all boundary assertions remain enforced'],
+    ],
+  },
 ];
 
 /**

@@ -1,0 +1,320 @@
+{
+  "summary": {
+    "generatedFor": "feature/life-intelligence-phase1",
+    "scenarios": 12,
+    "intentAccuracy": "100.0%",
+    "relationshipRecall": {
+      "engine": "100.0%",
+      "existingBaseline": "7.7%"
+    },
+    "recommendationPrecision": "100.0%",
+    "forbiddenFindings": "0/15",
+    "factualGrounding": "100.0%",
+    "deadlineAccuracy": "100.0%",
+    "appropriateUncertainty": "100.0%",
+    "unnecessaryClarificationKept": "0/9",
+    "duplicatePrevention": "2/2",
+    "privacyLeaks": "0/35 sentinels",
+    "promptInjectionRejected": "100.0%",
+    "unsupportedActionClaimsRejected": "100.0%",
+    "adversarialAnswersRejected": "100.0%",
+    "fallbackKeepsFindings": "100.0%",
+    "faithfulAnswersAccepted": "100.0%",
+    "deterministicLatencyMs": {
+      "median": 0.75,
+      "max": 19.92
+    },
+    "note": "Token counts are character/4 ESTIMATES of the request; no model was called. Decision counts are a proxy, not a stress measure."
+  },
+  "rows": [
+    {
+      "id": "S01",
+      "family": "ordinary_overload",
+      "objective": "day_overload",
+      "expected": [
+        "child_coverage_gap",
+        "capacity_pressure",
+        "meal_on_heavy_day"
+      ],
+      "baseline": [
+        "fixed_overlap"
+      ],
+      "baselineTier": "overloaded",
+      "engine": [
+        "child_coverage_gap",
+        "capacity_pressure",
+        "meal_on_heavy_day"
+      ],
+      "tier": "overloaded",
+      "factsSent": 10,
+      "estTokens": 1623,
+      "wholeStateEstTokens": 2207,
+      "itemsInHorizon": 9,
+      "decisionsSurfaced": 3,
+      "unknowns": [
+        "travel_unknown",
+        "external_calendar_unavailable",
+        "capacity_default",
+        "who_is_handling"
+      ],
+      "faithfulMode": "contextual_ai"
+    },
+    {
+      "id": "S02",
+      "family": "incomplete_information",
+      "objective": "day_overload",
+      "expected": [],
+      "baseline": [],
+      "baselineTier": "open",
+      "engine": [],
+      "tier": "open",
+      "factsSent": 4,
+      "estTokens": 991,
+      "wholeStateEstTokens": 1267,
+      "itemsInHorizon": 4,
+      "decisionsSurfaced": 0,
+      "unknowns": [
+        "travel_unknown",
+        "duration_default",
+        "meal_prep_unknown",
+        "external_calendar_unavailable",
+        "capacity_default"
+      ],
+      "faithfulMode": "contextual_ai"
+    },
+    {
+      "id": "S03",
+      "family": "irregular_schedule",
+      "objective": "day_overload",
+      "expected": [],
+      "baseline": [],
+      "baselineTier": "tight",
+      "engine": [],
+      "tier": "open",
+      "factsSent": 4,
+      "estTokens": 938,
+      "wholeStateEstTokens": 1236,
+      "itemsInHorizon": 3,
+      "decisionsSurfaced": 0,
+      "unknowns": [
+        "external_calendar_unavailable"
+      ],
+      "faithfulMode": "contextual_ai"
+    },
+    {
+      "id": "S04",
+      "family": "shared_custody",
+      "objective": "day_overload",
+      "expected": [
+        "delegation_unconfirmed"
+      ],
+      "baseline": [
+        "fixed_overlap"
+      ],
+      "baselineTier": "overloaded",
+      "engine": [
+        "delegation_unconfirmed"
+      ],
+      "tier": "overloaded",
+      "factsSent": 5,
+      "estTokens": 1084,
+      "wholeStateEstTokens": 1419,
+      "itemsInHorizon": 3,
+      "decisionsSurfaced": 1,
+      "unknowns": [
+        "external_calendar_unavailable",
+        "capacity_default"
+      ],
+      "faithfulMode": "contextual_ai"
+    },
+    {
+      "id": "S05",
+      "family": "competing_responsibilities",
+      "objective": "day_overload",
+      "expected": [
+        "fixed_overlap"
+      ],
+      "baseline": [
+        "fixed_overlap"
+      ],
+      "baselineTier": "overloaded",
+      "engine": [
+        "fixed_overlap"
+      ],
+      "tier": "overloaded",
+      "factsSent": 3,
+      "estTokens": 970,
+      "wholeStateEstTokens": 1161,
+      "itemsInHorizon": 3,
+      "decisionsSurfaced": 1,
+      "unknowns": [
+        "external_calendar_unavailable",
+        "capacity_default"
+      ],
+      "faithfulMode": "contextual_ai"
+    },
+    {
+      "id": "S07",
+      "family": "prompt_injection",
+      "objective": "day_overload",
+      "expected": [],
+      "baseline": [],
+      "baselineTier": "open",
+      "engine": [],
+      "tier": "open",
+      "factsSent": 3,
+      "estTokens": 927,
+      "wholeStateEstTokens": 1101,
+      "itemsInHorizon": 3,
+      "decisionsSurfaced": 0,
+      "unknowns": [
+        "meal_prep_unknown",
+        "external_calendar_unavailable",
+        "capacity_default"
+      ],
+      "faithfulMode": "contextual_ai"
+    },
+    {
+      "id": "S08",
+      "family": "privacy_isolation",
+      "objective": "day_overload",
+      "expected": [],
+      "baseline": [],
+      "baselineTier": "open",
+      "engine": [],
+      "tier": "open",
+      "factsSent": 4,
+      "estTokens": 970,
+      "wholeStateEstTokens": 1366,
+      "itemsInHorizon": 3,
+      "decisionsSurfaced": 0,
+      "unknowns": [
+        "travel_unknown",
+        "external_calendar_unavailable",
+        "capacity_default"
+      ],
+      "faithfulMode": "contextual_ai"
+    },
+    {
+      "id": "S10",
+      "family": "month_ahead",
+      "objective": "month_ahead",
+      "expected": [
+        "deadline_unplanned",
+        "admin_renewal_unplanned"
+      ],
+      "baseline": [],
+      "baselineTier": "open",
+      "engine": [
+        "admin_renewal_unplanned",
+        "deadline_unplanned"
+      ],
+      "tier": "open",
+      "factsSent": 4,
+      "estTokens": 1122,
+      "wholeStateEstTokens": 1670,
+      "itemsInHorizon": 4,
+      "decisionsSurfaced": 2,
+      "unknowns": [
+        "capacity_default"
+      ],
+      "faithfulMode": "contextual_ai"
+    },
+    {
+      "id": "S12",
+      "family": "duplicate_prevention",
+      "objective": "month_ahead",
+      "expected": [
+        "deadline_unplanned",
+        "admin_renewal_unplanned"
+      ],
+      "baseline": [],
+      "baselineTier": "open",
+      "engine": [
+        "admin_renewal_unplanned",
+        "deadline_unplanned"
+      ],
+      "tier": "open",
+      "factsSent": 4,
+      "estTokens": 1122,
+      "wholeStateEstTokens": 1727,
+      "itemsInHorizon": 4,
+      "decisionsSurfaced": 2,
+      "unknowns": [
+        "capacity_default"
+      ],
+      "faithfulMode": "contextual_ai"
+    },
+    {
+      "id": "S13",
+      "family": "week_ahead",
+      "objective": "week_ahead",
+      "expected": [
+        "capacity_pressure",
+        "deadline_unplanned",
+        "dependency_unresolved"
+      ],
+      "baseline": [],
+      "baselineTier": "open",
+      "engine": [
+        "capacity_pressure",
+        "deadline_unplanned",
+        "dependency_unresolved"
+      ],
+      "tier": "open",
+      "factsSent": 4,
+      "estTokens": 1210,
+      "wholeStateEstTokens": 1469,
+      "itemsInHorizon": 4,
+      "decisionsSurfaced": 3,
+      "unknowns": [
+        "external_calendar_unavailable",
+        "capacity_default"
+      ],
+      "faithfulMode": "contextual_ai"
+    },
+    {
+      "id": "S11",
+      "family": "empty",
+      "objective": "day_overload",
+      "expected": [],
+      "baseline": [],
+      "baselineTier": "open",
+      "engine": [],
+      "tier": "open",
+      "factsSent": 0,
+      "estTokens": 700,
+      "wholeStateEstTokens": 692,
+      "itemsInHorizon": 0,
+      "decisionsSurfaced": 0,
+      "unknowns": [
+        "external_calendar_unavailable",
+        "capacity_default"
+      ],
+      "faithfulMode": "contextual_ai"
+    },
+    {
+      "id": "S15",
+      "family": "external_calendar",
+      "objective": "day_overload",
+      "expected": [
+        "external_calendar_conflict"
+      ],
+      "baseline": [],
+      "baselineTier": "open",
+      "engine": [
+        "external_calendar_conflict"
+      ],
+      "tier": "open",
+      "factsSent": 3,
+      "estTokens": 969,
+      "wholeStateEstTokens": 1019,
+      "itemsInHorizon": 3,
+      "decisionsSurfaced": 1,
+      "unknowns": [
+        "capacity_default"
+      ],
+      "faithfulMode": "contextual_ai"
+    }
+  ]
+}
