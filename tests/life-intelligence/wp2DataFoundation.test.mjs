@@ -97,13 +97,16 @@ describe('WP2 — meal preparation and cleanup', () => {
 
   test('no prep entered: nothing is estimated', () => {
     const h = heavy().meal('m', { title: 'Tacos', date: DAY, slot: 'dinner' });
-    assert.deepEqual(mealWorkFor(h.state, DAY), { minutes: 0, lines: [{ mealId: h.ids.m, prepMinutes: null, counted: 'not_entered' }] });
+    assert.deepEqual(mealWorkFor(h.state, DAY), { minutes: 0, lines: [{ mealId: h.ids.m, prepMinutes: null, counted: 'not_entered', unlinkedMealTaskOnDay: false }] });
   });
 
-  test('no double counting: a Meals task on the same day carries the work, the meal prep is not added again', () => {
+  // Phase III WP7 (management direction): an UNLINKED Meals task no longer hides every meal's prep — see wp7Refinement for that
+  // case. No double counting still holds wherever the association is explicit: the linked task carries the work, once.
+  test('no double counting: a Meals task LINKED to the meal carries the work, the meal prep is not added again', () => {
     const h = heavy()
       .meal('m', { title: 'Lasagna', date: DAY, slot: 'dinner' }, 75)
-      .task('cook', { title: 'Make lasagna', categoryId: 'cat-meals', durationMinutes: 30, plan: plannedToday });
+      .task('cook', { title: 'Make lasagna', categoryId: 'cat-meals', durationMinutes: 30, plan: plannedToday })
+      .do((s, c, ids) => ({ ...s, meals: s.meals.map((m) => (m.id === ids.m ? { ...m, prepTaskId: ids.cook } : m)) }));
     const work = mealWorkFor(h.state, DAY);
     assert.equal(work.minutes, 0);
     assert.equal(work.lines[0].counted, 'covered_by_meal_task');

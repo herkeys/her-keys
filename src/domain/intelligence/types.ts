@@ -71,6 +71,7 @@ export interface UnknownItem {
     | 'meal_prep_unknown'
     | 'who_is_handling'
     | 'external_calendar_unavailable'
+    | 'external_calendar_stale'
     | 'capacity_default'
     | 'meal_not_planned';
 }
@@ -139,6 +140,7 @@ export const FINDING_CODES = [
   'dependency_unresolved',
   'external_calendar_conflict',
   'deadline_cluster',
+  'day_nearly_full',
 ] as const;
 export type FindingCode = (typeof FINDING_CODES)[number];
 

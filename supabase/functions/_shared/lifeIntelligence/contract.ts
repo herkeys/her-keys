@@ -19,12 +19,12 @@ export const OBJECTIVES = ['day_overload', 'week_ahead', 'month_ahead', 'general
 export const FACT_KINDS = ['event', 'task', 'meal', 'child', 'person', 'responsibility', 'life_record', 'external_event', 'goal'] as const;
 export const UNKNOWN_CODES = [
   'duration_default', 'duration_unknown_origin', 'travel_unknown', 'meal_prep_unknown', 'who_is_handling',
-  'external_calendar_unavailable', 'capacity_default', 'meal_not_planned',
+  'external_calendar_unavailable', 'external_calendar_stale', 'capacity_default', 'meal_not_planned',
 ] as const;
 export const FINDING_CODES = [
   'fixed_overlap', 'child_coverage_gap', 'delegation_unconfirmed', 'transition_too_tight', 'capacity_pressure', 'meal_on_heavy_day',
   'dinner_unplanned_on_heavy_day', 'deadline_unplanned', 'admin_renewal_unplanned', 'dependency_unresolved', 'external_calendar_conflict',
-  'deadline_cluster',
+  'deadline_cluster', 'day_nearly_full',
 ] as const;
 export const PROPOSAL_KINDS = ['drop_task', 'shorten_task', 'ask_for_help', 'capture_needs_me', 'decide_yourself'] as const;
 

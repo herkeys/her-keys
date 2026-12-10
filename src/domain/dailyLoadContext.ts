@@ -13,8 +13,9 @@ import { capacityWindowFor } from './structure';
  *
  *   - No capacity profile, no meal prep entered: the options are empty in effect, and every verdict is what it was before.
  *   - Meal preparation counts only when SHE entered minutes on the meal. Nothing is estimated.
- *   - No double counting: a meal's prep is NOT added when an open Meals task is already on that day's list. Meal tasks are not
- *     linked to meals (meals.ts), so Her Keys cannot know whether that task IS the prep; it counts the work once, as the task.
+ *   - No double counting, and no false de-duplication (Phase III, WP7): a meal's prep is not added only when THAT meal is
+ *     explicitly linked to an open task on the same day (`prepTaskId`, WP9). An unrelated Meals task ("order groceries") no
+ *     longer suppresses the prep of every meal that day; an unlinked Meals task alongside entered prep is reported, not assumed.
  *   - Cleanup time has no field. It is not invented (see the data-model change inventory for the proposed field).
  */
 
@@ -33,22 +34,33 @@ export interface MealWorkLine {
   prepMinutes: number | null;
   /** Why the meal's minutes were or were not counted. */
   counted: 'counted' | 'not_entered' | 'covered_by_meal_task';
+  /** Counted, but an open Meals task that day is not linked to any meal: it may or may not be this prep. */
+  unlinkedMealTaskOnDay: boolean;
+}
+
+/** The explicit meal → prep task association (WP9 adds the durable field; until then a meal has none). */
+function prepTaskIdOf(meal: MealPlanEntry): string | null {
+  const link = (meal as MealPlanEntry & { prepTaskId?: string | null }).prepTaskId;
+  return typeof link === 'string' && link.length > 0 ? link : null;
 }
 
 /** The meal work on a day and how each meal was treated. Pure and deterministic. */
 export function mealWorkFor(state: AppState, date: LocalDate): { minutes: number; lines: MealWorkLine[] } {
   const meals = state.meals.filter((meal: MealPlanEntry) => meal.date === date && meal.status === 'active');
   if (meals.length === 0) return { minutes: 0, lines: [] };
-  const mealTaskOnDay = state.tasks.some(
-    (task) => task.status === 'open' && isMealsCategory(state, task.categoryId) && onDay(task, date, state.user.timezone)
+  const openOnDay = new Set(state.tasks.filter((task) => task.status === 'open' && onDay(task, date, state.user.timezone)).map((task) => task.id));
+  const linkedTaskIds = new Set(meals.map(prepTaskIdOf).filter((id): id is string => id !== null));
+  const unlinkedMealTaskOnDay = state.tasks.some(
+    (task) => openOnDay.has(task.id) && isMealsCategory(state, task.categoryId) && !linkedTaskIds.has(task.id)
   );
   let minutes = 0;
   const lines = meals.map((meal): MealWorkLine => {
     const prep = meal.prepMinutes ?? null;
-    if (prep === null || prep <= 0) return { mealId: meal.id, prepMinutes: prep, counted: 'not_entered' };
-    if (mealTaskOnDay) return { mealId: meal.id, prepMinutes: prep, counted: 'covered_by_meal_task' };
+    if (prep === null || prep <= 0) return { mealId: meal.id, prepMinutes: prep, counted: 'not_entered', unlinkedMealTaskOnDay: false };
+    const link = prepTaskIdOf(meal);
+    if (link !== null && openOnDay.has(link)) return { mealId: meal.id, prepMinutes: prep, counted: 'covered_by_meal_task', unlinkedMealTaskOnDay: false };
     minutes += prep;
-    return { mealId: meal.id, prepMinutes: prep, counted: 'counted' };
+    return { mealId: meal.id, prepMinutes: prep, counted: 'counted', unlinkedMealTaskOnDay };
   });
   return { minutes, lines };
 }

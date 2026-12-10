@@ -1,7 +1,7 @@
 import { addDays, daysBetween, type LocalDate } from '../logicalDay';
 import type { AppState } from '../state';
 import { isBlocked } from '../structure';
-import { dayCapacityFor, type DayCapacity } from './capacity';
+import { dayCapacityFor, utilisationBand, type DayCapacity } from './capacity';
 import { externalBusyFor } from './lifeContext';
 import type { ContextFact, ContextPacket, Finding, FindingCode, OpaqueRef, Proposal, RefMap, Severity, UnknownItem } from './types';
 
@@ -40,8 +40,10 @@ function canonical(refs: RefMap, ref: OpaqueRef): { kind: string; id: string } |
   return refs.toCanonical.get(ref) ?? null;
 }
 
-function finding(code: FindingCode, severity: Severity, refs: OpaqueRef[], basis: string, value: string, proposal: Proposal | null): Finding {
-  return { id: `${code}:${[...refs].sort().join('+')}`, code, severity, refs, basis, value, proposal };
+function finding(code: FindingCode, severity: Severity, refs: OpaqueRef[], basis: string, value: string, proposal: Proposal | null, day?: LocalDate): Finding {
+  // A per-day finding with no refs (a nearly full day, pressure with nothing movable, no dinner) is keyed by its day, so two
+  // such days in one week stay two findings instead of collapsing into one (Phase III, WP7).
+  return { id: `${code}:${[...refs].sort().join('+')}${refs.length === 0 && day ? day : ''}`, code, severity, refs, basis, value, proposal };
 }
 
 const decide = (target: Proposal['target']): Proposal => ({ kind: 'decide_yourself', target, newTitle: null, existingMatch: null, requiresApproval: true });
@@ -109,7 +111,7 @@ export function reasonAcrossModules(state: AppState, packet: ContextPacket, refs
             'child_coverage_gap',
             'essential',
             [childSide.ref, other.ref, childSide.concerns!],
-            `[${childSide.ref}] for [${childSide.concerns}] (${clock(childSide.startMinutes!)}) overlaps [${other.ref}] (${clock(other.startMinutes!)}–${clock(other.endMinutes!)}) by ${minutes} minutes, and nobody is recorded as handling it.`,
+            `[${childSide.ref}] for [${childSide.concerns}] (${clock(childSide.startMinutes!)}) overlaps [${other.ref}] (${clock(other.startMinutes!)}–${clock(other.endMinutes!)})${other.source === 'external_calendar' ? ' on your connected calendar' : ''} by ${minutes} minutes, and nobody is recorded as handling it.`,
             'Settling who takes it removes the biggest open question from the day.',
             helpers.length > 0 && target?.kind === 'event'
               ? { kind: 'ask_for_help', target: { kind: 'event', id: target.id }, newTitle: null, existingMatch: null, requiresApproval: true }
@@ -191,7 +193,26 @@ export function reasonAcrossModules(state: AppState, packet: ContextPacket, refs
           largest ? `Letting [${largest.f.ref}] go frees ${largest.minutes} minutes without touching anything fixed.` : 'Seeing the gap honestly is the first step to a manageable day.',
           largest && target?.kind === 'task'
             ? { kind: 'drop_task', target: { kind: 'task', id: target.id }, newTitle: null, existingMatch: null, requiresApproval: true }
-            : decide(null)
+            : decide(null),
+          date
+        )
+      );
+    }
+    // Phase III (WP7): nearly or exactly full is ADVISORY — no proposal, no change to pressure or to what may be dropped.
+    const band = utilisationBand(cap.neededMinutes, cap.availableMinutes);
+    if (cap.pressureMinutes <= 0 && (band === 'nearly_full' || band === 'exactly_full')) {
+      const percent = Math.round((100 * cap.neededMinutes) / cap.availableMinutes);
+      all.push(
+        finding(
+          'day_nearly_full',
+          'helpful',
+          [],
+          band === 'exactly_full'
+            ? `On ${date} the planned work needs ${cap.neededMinutes} minutes and exactly that much open time is left — no minutes to spare.`
+            : `On ${date} the planned work needs ${cap.neededMinutes} of the ${cap.availableMinutes} open minutes (${percent}%), leaving ${cap.availableMinutes - cap.neededMinutes} to spare.`,
+          'Knowing there is little slack helps you protect it; nothing needs to change unless something new comes up.',
+          decide(null),
+          date
         )
       );
     }
@@ -224,7 +245,8 @@ export function reasonAcrossModules(state: AppState, packet: ContextPacket, refs
             [],
             `No dinner is planned for ${date}, and the day is already over capacity.`,
             'Deciding dinner now, while it is easy, saves a decision at the most tired point of the day.',
-            decide(null)
+            decide(null),
+            date
           )
         );
       }
@@ -282,12 +304,16 @@ export function reasonAcrossModules(state: AppState, packet: ContextPacket, refs
       const group = due.filter((x) => x.due >= due[i].due && x.due <= until);
       if (group.length < 3 || !group.some((x) => attr(x.f, 'plan') === 'unplanned')) continue;
       const refsInGroup = group.slice(0, 6).map((x) => x.f.ref);
+      // One finding for related facts (Phase III, WP7): the cluster absorbs the single-deadline findings of its members and keeps
+      // their meaningful detail — which ones still have no time set aside — instead of saying each deadline twice.
+      const unplannedInGroup = group.filter((x) => attr(x.f, 'plan') === 'unplanned').map((x) => x.f.ref);
+      for (let k = all.length - 1; k >= 0; k--) if (all[k].code === 'deadline_unplanned' && refsInGroup.includes(all[k].refs[0])) all.splice(k, 1);
       all.push(
         finding(
           'deadline_cluster',
           'important',
           refsInGroup,
-          `${group.length} things are due between ${due[i].due} and ${until}: ${refsInGroup.map((r) => `[${r}]`).join(', ')}.`,
+          `${group.length} things are due between ${due[i].due} and ${until}: ${refsInGroup.map((r) => `[${r}]`).join(', ')}; ${unplannedInGroup.map((r) => `[${r}]`).join(', ')} ${unplannedInGroup.length === 1 ? 'has' : 'have'} no time set aside.`,
           'Seeing them together now leaves room to choose the order, instead of meeting them all at once.',
           decide(null)
         )

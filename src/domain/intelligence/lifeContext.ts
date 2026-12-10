@@ -308,7 +308,8 @@ export function selectLifeContext(state: AppState, intent: IntentReading, option
   } else {
     // One normalization (commitments.ts): linked or identical to her own events, the same event in two calendars, cancelled,
     // free and all-day events are not busy time.
-    const report = normalizeExternalCommitments(state, external, horizon);
+    const report = normalizeExternalCommitments(state, external, horizon, options.nowMs);
+    if (report.stale > 0) b.unknowns.push({ ref: null, code: 'external_calendar_stale' });
     b.exclusions.duplicateExternal += report.duplicateOfHerKeys + report.duplicateAcrossCalendars;
     b.exclusions.outsideHorizon += report.outsideHorizon;
     let externalCount = 0;
@@ -316,7 +317,7 @@ export function selectLifeContext(state: AppState, intent: IntentReading, option
       if (externalCount >= CONTEXT_CAPS.external) { b.exclusions.overCap += 1; continue; }
       externalCount += 1;
       if (x.hasLocation) b.exclusions.sensitiveFieldsWithheld += 1;
-      const ref = refFor(b, 'external_event', 'external', x.sourceEventId, x.title);
+      const ref = refFor(b, 'external_event', 'external', x.segmentKey, x.title);
       b.facts.push({
         ref, kind: 'external_event', label: 'Connected calendar event', date: x.date,
         startMinutes: x.startMinutes, endMinutes: x.endMinutes,

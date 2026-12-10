@@ -52,6 +52,7 @@ const UNKNOWN_TEXT: Record<UnknownItem['code'], string> = {
   meal_prep_unknown: 'How long [REF] takes to prepare is not known.',
   who_is_handling: 'Who is handling [REF] is not recorded.',
   external_calendar_unavailable: 'Your connected calendar was not included, so other commitments may be missing.',
+  external_calendar_stale: 'Your connected calendar has not synced for over a day, so its events may have changed.',
   capacity_default: 'Her Keys is using its default day (6 AM–10 PM, 45-minute gaps) because you have not set your own.',
   meal_not_planned: 'No dinner is planned for that day.',
 };

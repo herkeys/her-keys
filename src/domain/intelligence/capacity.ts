@@ -111,6 +111,19 @@ export function observedTaskOutcomes(state: Pick<AppState, 'observations'>, toda
 }
 
 /** Her day, her capacity. Meal prep is the sum she entered for active meals on that date. */
+/**
+ * Phase III (WP7, LI-P2-05): how full a day is, as an ADVISORY band. Capacity pressure keeps its original definition (needed >
+ * available); this never changes it and never makes anything eligible to drop. 85% is the experimental "nearly full" threshold.
+ */
+export const NEARLY_FULL_RATIO = 0.85;
+export type UtilisationBand = 'comfortable' | 'nearly_full' | 'exactly_full' | 'over_capacity';
+export function utilisationBand(neededMinutes: number, availableMinutes: number): UtilisationBand {
+  if (neededMinutes > availableMinutes) return 'over_capacity';
+  if (neededMinutes <= 0) return 'comfortable';
+  if (neededMinutes === availableMinutes) return 'exactly_full';
+  return neededMinutes >= NEARLY_FULL_RATIO * availableMinutes ? 'nearly_full' : 'comfortable';
+}
+
 export function dayCapacityFor(state: AppState, date: LocalDate, externalBusy: ExternalBusyBlock[] = []): DayCapacity {
   const day = projectStateDay(state, date);
   // Counted once: a meal's prep is not added when a Meals task already covers that day (dailyLoadContext.mealWorkFor).

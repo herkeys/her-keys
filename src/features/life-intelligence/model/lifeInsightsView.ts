@@ -1,3 +1,4 @@
+import type { ExternalCalendarEvent } from '../../../external/types';
 import { horizonFor } from '../../../domain/intelligence/intent';
 import { selectLifeContext } from '../../../domain/intelligence/lifeContext';
 import { reasonAcrossModules } from '../../../domain/intelligence/crossModule';
@@ -36,6 +37,7 @@ const TITLES: Record<FindingCode, string> = {
   dependency_unresolved: 'One thing is waiting on another',
   external_calendar_conflict: 'Your other calendar overlaps',
   deadline_cluster: 'Deadlines are bunching up',
+  day_nearly_full: 'The day is nearly full',
 };
 
 export interface LifeInsight {
@@ -60,6 +62,8 @@ export interface LifeInsightsOptions {
   surface: 'today' | 'talk';
   /** `${kind}:${id}` of the item One Move already names, so it is not said twice. */
   oneMoveKey?: string | null;
+  /** Events the app already fetched from a connected calendar (read-only). Without them the card says nothing about other calendars. */
+  externalEvents?: readonly ExternalCalendarEvent[] | null;
 }
 
 function datesOf(f: Finding, packetFacts: ReadonlyArray<{ ref: string; date: string | null }>): string[] {
@@ -69,7 +73,7 @@ function datesOf(f: Finding, packetFacts: ReadonlyArray<{ ref: string; date: str
 /** `today` is the household's logical day, exactly as Today computes it (passed in, never recomputed here). */
 export function lifeInsightsFor(state: AppState, nowMs: number, today: LocalDate, options: LifeInsightsOptions): LifeInsightsSection | null {
   const intent = { objective: 'week_ahead' as const, horizon: horizonFor('week_ahead', today), cue: `surface:${options.surface}` };
-  const { packet, refs } = selectLifeContext(state, intent, { nowMs });
+  const { packet, refs } = selectLifeContext(state, intent, { nowMs, externalEvents: options.externalEvents ?? null });
   const { findings } = reasonAcrossModules(state, packet, refs);
 
   const clustered = new Set(findings.filter((f) => f.code === 'deadline_cluster').flatMap((f) => f.refs));

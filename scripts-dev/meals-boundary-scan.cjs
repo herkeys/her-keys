@@ -2303,7 +2303,7 @@ const LATER_FEATURES = [
       // Phase II WP5 (OD-LI-05): the shared, deterministic presentation layer and its off-by-default flag.
       /^src\/features\/life-intelligence\/(?:model\/)?[A-Za-z]+\.tsx?$/,
       /^src\/config\/lifeIntelligence\.ts$/,
-      /^docs\/life-intelligence\/evidence\/eval-(?:results\.json|table\.md|heldout-(?:mock|live)\.json|heldout-table\.md)$/,
+      /^docs\/life-intelligence\/evidence\/eval-(?:results\.json|table\.md|heldout-(?:mock|live)\.json|heldout-table\.md|phase3-[a-z0-9-]+\.json)$/,
     ],
     migrations: [],
     // A TRANSIENT validator for a model's answer: parsed and discarded, never persisted, synced or added to AppState.
