@@ -76,12 +76,12 @@ Reading the table:
 |---|---|
 | `npx tsc --noEmit -p .` | Clean |
 | Full app suite (`tests/**/*.test.mjs`, concurrency 4) | 5,823 / 5,825 before the lane registration. Both failures came from the semantic-boundary scan (`tests/meals/boundary.test.mjs`); see below |
-| Boundary scan after registering this lane | B (schema) and E (unexplained files) cleared. One local-only finding remains (G), explained below |
+| Boundary scan after registering this lane | Clean single-branch clone of `2755c4c`: boundary scan 13 / 13 and Life Intelligence 53 / 53 (66 / 66). In this shared checkout, one local-only finding remains (G), explained below |
 | Subscription regression tests | Ran unchanged inside the full suite (`tests/premium/**`, including the webhook auth, event, handler and integration tests). No subscription file was touched |
 | Files touched outside the new lane | `package.json` (one script line) and `scripts-dev/meals-boundary-scan.cjs` (lane registration) |
 | Production, Supabase, Edge Functions, secrets, store submissions | Not touched |
 
-**Boundary finding G (local only).** The scan reports any local `feature/*` branch whose tip is an ancestor of HEAD. This line was deliberately started from the Build 5 SDK 57 candidate, as the initiative instructed, and that branch exists in this checkout. A fresh clone that has only this branch has no such sibling. The clean-clone result is recorded in the commit report. Declaring the Build 5 lane's branch to silence G was tried and rejected: it makes check H fail for every file the integration line already holds.
+**Boundary finding G (local only).** The scan reports any local `feature/*` branch whose tip is an ancestor of HEAD. This line was deliberately started from the Build 5 SDK 57 candidate, as the initiative instructed, and that branch exists in this checkout. A fresh clone that has only this branch has no such sibling. A single-branch clone of `2755c4c` passes the scan with no findings. Declaring the Build 5 lane's branch to silence G was tried and rejected: it makes check H fail for every file the integration line already holds.
 
 ## Not measured, and why
 
