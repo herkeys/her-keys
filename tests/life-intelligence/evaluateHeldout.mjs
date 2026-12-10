@@ -19,7 +19,7 @@ import { assessDailyLoadIssues } from '../../src/domain/dailyLoadIssues.ts';
 import { projectStateDay } from '../../src/domain/projectDay.ts';
 import { reasonAboutLife } from '../../src/domain/intelligence/lifeReasoning.ts';
 import { parseReasoningRequest } from '../../supabase/functions/_shared/lifeIntelligence/contract.ts';
-import { EXPERIMENT_MODE, handleLifeReasoning } from '../../supabase/functions/_shared/lifeIntelligence/handler.ts';
+import { EXPERIMENT_MODE, createMemoryBudget, handleLifeReasoning, sha256Hex, spendControlsFrom } from '../../supabase/functions/_shared/lifeIntelligence/handler.ts';
 import { createGeminiProvider } from '../../supabase/functions/_shared/premium/smartInbox/geminiProvider.ts';
 import { HELDOUT, HELDOUT_CATEGORIES } from './heldout.mjs';
 import { faithfulAnswer, providers } from './providers.mjs';
@@ -168,6 +168,10 @@ async function livePass() {
   const priceIn = Number(process.env.LIVE_PRICE_INPUT_PER_MTOK ?? 'NaN');
   const priceOut = Number(process.env.LIVE_PRICE_OUTPUT_PER_MTOK ?? 'NaN');
   const provider = createGeminiProvider({ apiKey: key, model: process.env.LIFE_INTELLIGENCE_MODEL ?? null });
+  // Phase III WP8: the run needs ENFORCEABLE spend controls, the same ones the server uses.
+  const spend = spendControlsFrom(process.env.LIVE_SPEND_CEILING_USD, process.env.LIVE_PRICE_INPUT_PER_MTOK, process.env.LIVE_PRICE_OUTPUT_PER_MTOK);
+  if (spend === null) return { source: 'live', status: 'BLOCKED', reason: 'Spend controls not configured (LIVE_SPEND_CEILING_USD and prices); no request was made.', model, requests: 0 };
+  const budget = createMemoryBudget({ maxCallsPerAccountPerDay: 2 * max, maxCallsTotalPerDay: 2 * max, ceilingUsd: spend.ceilingUsd });
   const out = { source: 'live', status: 'RUN', model, configuration: { maxRequests: max, deadlineMs: 12_000, maxOutputTokens: 2200, store: false }, rows: [] };
   let made = 0;
   const latencies = [];
@@ -179,11 +183,13 @@ async function livePass() {
     if (!req) continue;
     const logs = [];
     const started = performance.now();
+    const text = JSON.stringify(req);
+    made += 1;
     const res = await handleLifeReasoning({
-      mode: EXPERIMENT_MODE, syntheticAccounts: new Set(['synthetic-eval']), consent: async () => 'granted', provider,
-      budget: { count: async () => made, record: async () => { made += 1; }, maxPerDay: max },
+      mode: EXPERIMENT_MODE, syntheticAccounts: new Set(['synthetic-eval']), syntheticDigests: new Set([await sha256Hex(text)]), consent: async () => 'granted', provider,
+      budget, spend,
       nowMs: () => Date.now(), log: (e) => logs.push(e), newRequestId: () => `${s.id}-live`,
-    }, 'synthetic-eval', async () => JSON.stringify(req));
+    }, 'synthetic-eval', async () => text);
     latencies.push(performance.now() - started);
     const final = logs.at(-1) ?? {};
     if (final.tokens) { tokens.input += final.tokens.input ?? 0; tokens.output += final.tokens.output ?? 0; }

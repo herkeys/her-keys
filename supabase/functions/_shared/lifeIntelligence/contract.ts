@@ -58,9 +58,20 @@ export const ATTRIBUTE_RULES: ReadonlyArray<{ pattern: RegExp; cls: 'structural'
 ];
 
 /** Labels that must be exactly these words (the device replaces sensitive labels; the server re-checks). */
-const FIXED_LABELS: Record<string, readonly string[]> = {
+/**
+ * Phase III (WP8, LI-S03): EVERY fact label must be one of these locally generated generic labels. Free text is refused, so a
+ * title she typed (a diagnosis, a school, a name in any language, a confidential detail) cannot reach the provider even if a
+ * client tried to send it. Identical to src/domain/intelligence/genericLabels.ts ALLOWED_LABELS (a test holds them equal).
+ */
+export const ALLOWED_LABELS: Readonly<Record<string, readonly string[]>> = {
+  event: ['Child’s plan', 'Kids appointment', 'Household appointment', 'Money appointment', 'Meal plan', 'Work commitment', 'Co-parenting commitment', 'Personal commitment', 'Appointment'],
+  task: ['Child’s task', 'Kids task', 'Household task', 'Money task', 'Meals task', 'Work task', 'Co-parenting task', 'Personal task', 'Task'],
+  meal: ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Meal'],
+  life_record: ['Document', 'Credential', 'Policy', 'Registration', 'Reference', 'Record'],
+  goal: ['Goal'],
   child: ['child'],
   external_event: ['Connected calendar event'],
+  person: ['co-parent', 'partner', 'grandparent', 'caregiver', 'neighbor', 'contractor', 'friend', 'other'],
 };
 
 const REF = /^[a-z][0-9]{1,3}$/;
@@ -127,8 +138,8 @@ export function parseReasoningRequest(body: unknown, rawBytes: number): ParsedRe
     if (typeof f.untrustedLabel !== 'string' || f.untrustedLabel.length === 0 || f.untrustedLabel.length > MAX_LABEL_CHARS) v.push('fact_label');
     else {
       classes.untrustedLabels += 1;
-      const fixed = FIXED_LABELS[kind];
-      if (fixed && !fixed.includes(f.untrustedLabel)) v.push(`fact_label_${kind}`);
+      const allowed = ALLOWED_LABELS[kind];
+      if (!allowed || !allowed.includes(f.untrustedLabel)) v.push(`fact_label_${kind}`);
       for (const id of screenText(f.untrustedLabel)) v.push(`label_${id}`);
     }
     if (f.date !== null && (typeof f.date !== 'string' || !DATE.test(f.date))) v.push('fact_date');

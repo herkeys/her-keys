@@ -1,17 +1,28 @@
 import { AuthError, adminClient, requireUser } from '../_shared/supabaseAdmin.ts';
 import { json, options } from '../_shared/http.ts';
 import { createGeminiProvider } from '../_shared/premium/smartInbox/geminiProvider.ts';
-import { handleLifeReasoning, type ConsentState } from '../_shared/lifeIntelligence/handler.ts';
+import { createMemoryBudget, handleLifeReasoning, readBounded, spendControlsFrom, type ConsentState } from '../_shared/lifeIntelligence/handler.ts';
 
 // Life Intelligence (EXPERIMENTAL, Phase II). NOT DEPLOYED. Authorized for isolated development only; any deployment, and any
 // use with a real household, needs a separate management decision (OD-LI-01, OD-LI-05).
 //
 // The account is the verified JWT subject. The endpoint is OFF unless LIFE_INTELLIGENCE_MODE=synthetic_evaluation AND the account is
 // listed in LIFE_INTELLIGENCE_SYNTHETIC_ACCOUNT_IDS. Its evaluation key is LIFE_INTELLIGENCE_EVAL_GEMINI_API_KEY, never the
-// Production GEMINI_API_KEY. Nothing is stored; the per-day ceiling is in memory per instance (an evaluation guard, not billing).
+// Production GEMINI_API_KEY. Nothing is stored.
+//
+// Phase III WP8: only bodies whose SHA-256 is in LIFE_INTELLIGENCE_SYNTHETIC_DIGESTS (the registered fictional evaluation set)
+// are processed; no spend ceiling + prices (LIFE_INTELLIGENCE_SPEND_CEILING_USD, LIFE_INTELLIGENCE_PRICE_INPUT_PER_MTOK,
+// LIFE_INTELLIGENCE_PRICE_OUTPUT_PER_MTOK) means no provider call. The budget below is PER INSTANCE: Supabase may run several
+// instances, so the provider-side spending cap on the evaluation key is the aggregate guarantee (see PHASE3_WP8 doc).
 const CURRENT_AI_POLICY = 'ai-data-processing-initial-v1';
-const calls = new Map<string, number>();
-const dayKey = (accountId: string) => `${new Date().toISOString().slice(0, 10)}:${accountId}`;
+const env = (name: string) => Deno.env.get(name);
+const spend = spendControlsFrom(env('LIFE_INTELLIGENCE_SPEND_CEILING_USD'), env('LIFE_INTELLIGENCE_PRICE_INPUT_PER_MTOK'), env('LIFE_INTELLIGENCE_PRICE_OUTPUT_PER_MTOK'));
+const budget = createMemoryBudget({
+  maxCallsPerAccountPerDay: Number(env('LIFE_INTELLIGENCE_MAX_REQUESTS_PER_DAY') ?? '80'),
+  maxCallsTotalPerDay: Number(env('LIFE_INTELLIGENCE_MAX_REQUESTS_TOTAL_PER_DAY') ?? '80'),
+  ceilingUsd: spend?.ceilingUsd ?? 0,
+});
+const list = (name: string) => new Set((env(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean));
 
 async function consentOf(accountId: string): Promise<ConsentState> {
   const { data, error } = await adminClient()
@@ -33,20 +44,18 @@ Deno.serve(async (req) => {
     const result = await handleLifeReasoning(
       {
         mode: Deno.env.get('LIFE_INTELLIGENCE_MODE') ?? null,
-        syntheticAccounts: new Set((Deno.env.get('LIFE_INTELLIGENCE_SYNTHETIC_ACCOUNT_IDS') ?? '').split(',').map((s) => s.trim()).filter(Boolean)),
+        syntheticAccounts: list('LIFE_INTELLIGENCE_SYNTHETIC_ACCOUNT_IDS'),
+        syntheticDigests: list('LIFE_INTELLIGENCE_SYNTHETIC_DIGESTS'),
         consent: consentOf,
         provider: createGeminiProvider({ apiKey: Deno.env.get('LIFE_INTELLIGENCE_EVAL_GEMINI_API_KEY') ?? null, model: Deno.env.get('LIFE_INTELLIGENCE_MODEL') ?? null }),
-        budget: {
-          count: async (id) => calls.get(dayKey(id)) ?? 0,
-          record: async (id) => void calls.set(dayKey(id), (calls.get(dayKey(id)) ?? 0) + 1),
-          maxPerDay: Number(Deno.env.get('LIFE_INTELLIGENCE_MAX_REQUESTS_PER_DAY') ?? '200'),
-        },
+        budget,
+        spend,
         nowMs: () => Date.now(),
         log: (event) => console.info(JSON.stringify(event)),
         newRequestId: () => crypto.randomUUID(),
       },
       user.id,
-      () => req.text(),
+      (maxBytes) => readBounded(req, maxBytes),
     );
     return json(result.body, result.status);
   } catch (error) {
