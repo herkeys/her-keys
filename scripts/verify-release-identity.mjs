@@ -67,6 +67,15 @@ export function checkBackendTarget(env) {
 export function checkReleaseBackendTarget(env) {
   const failures = checkBackendTarget(env);
   if (env.EXPO_PUBLIC_HERKEYS_BACKEND !== 'production') failures.push('release backend: a store release requires the Production backend');
+  if (env.EXPO_PUBLIC_REVENUECAT_STORE !== 'native') failures.push('release store: native billing configuration is required');
+  for (const [name, value] of Object.entries(env)) {
+    if (!name.startsWith('EXPO_PUBLIC_') || !value) continue;
+    if (/SERVICE_ROLE|SECRET|PRIVATE_KEY|HK_AUTH_DIAG|LIFE_INTELLIGENCE|DEVELOPER_LAB/.test(name) ||
+        /^(?:sb_secret_|-----BEGIN .*PRIVATE KEY-----)/.test(value)) {
+      failures.push('release environment: unexpected server-only or diagnostic public variable');
+      break;
+    }
+  }
   return failures;
 }
 
@@ -75,7 +84,7 @@ export function checkSelectedBuildProfile(env, profiles) {
   const name = env.EAS_BUILD_PROFILE;
   const profile = Object.hasOwn(profiles, name ?? '') ? profiles[name] : null;
   if (!profile) return ['build profile: EAS must report a known build profile'];
-  const failures = checkBackendTarget(env);
+  const failures = name === 'production' ? checkReleaseBackendTarget(env) : checkBackendTarget(env);
   for (const [field, expected] of Object.entries(profile.env ?? {})) {
     if (env[field] !== expected) failures.push(`build profile: ${field} differs from the selected profile`);
   }

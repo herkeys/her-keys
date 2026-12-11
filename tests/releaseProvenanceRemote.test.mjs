@@ -45,13 +45,15 @@ test('missing/offline and local-only upstreams cannot prove a pushed remote SHA'
   }
 });
 test('store release preflight requires Production, client config, empty data and mandatory consent outside EAS too',()=>{
-  const env={EXPO_PUBLIC_HERKEYS_BACKEND:'production',EXPO_PUBLIC_SUPABASE_URL:'https://npykvnxnehlsdlbumzwk.supabase.co',EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'synthetic-public-key',EXPO_PUBLIC_HERKEYS_DATA_MODE:'empty',EXPO_PUBLIC_HERKEYS_V2_CONSENT_GATE:'true'};
+  const env={EXPO_PUBLIC_HERKEYS_BACKEND:'production',EXPO_PUBLIC_SUPABASE_URL:'https://npykvnxnehlsdlbumzwk.supabase.co',EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'synthetic-public-key',EXPO_PUBLIC_HERKEYS_DATA_MODE:'empty',EXPO_PUBLIC_HERKEYS_V2_CONSENT_GATE:'true',EXPO_PUBLIC_REVENUECAT_STORE:'native'};
   assert.deepEqual(checkReleaseBackendTarget(env),[]);
   for(const change of [
     {EXPO_PUBLIC_HERKEYS_BACKEND:'staging',EXPO_PUBLIC_SUPABASE_URL:'https://fhhudicklmpofuzkxeqe.supabase.co'},
     {EXPO_PUBLIC_SUPABASE_URL:'https://wrong.invalid'},
     {EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:''},
     {EXPO_PUBLIC_HERKEYS_DATA_MODE:'demo'},
+    {EXPO_PUBLIC_HK_AUTH_DIAG:'1'},
+    {EXPO_PUBLIC_DIAGNOSTIC_VALUE:'sb_secret_fixture'},
     {EXPO_PUBLIC_HERKEYS_V2_CONSENT_GATE:undefined},
   ])assert.ok(checkReleaseBackendTarget({...env,...change}).length);
   const source=readFileSync('scripts/verify-release-identity.mjs','utf8');
@@ -70,7 +72,9 @@ test('EAS hook pairs the selected profile with its selectors and checks the proj
     EXPO_PUBLIC_SUPABASE_URL: 'https://fhhudicklmpofuzkxeqe.supabase.co'};
   assert.deepEqual(checkSelectedBuildProfile(production, build), []);
   assert.deepEqual(checkSelectedBuildProfile(staging, build), []);
-  assert.ok(checkSelectedBuildProfile({...staging, EAS_BUILD_PROFILE: 'production'}, build).length);
+  const mislabeled = {...staging, EAS_BUILD_PROFILE: 'production'};
+  assert.ok(checkSelectedBuildProfile(mislabeled, build).length);
+  assert.ok(checkSelectedBuildProfile(mislabeled, {...build, production: build['store-sandbox']}).length);
   assert.ok(checkSelectedBuildProfile({...production, EAS_BUILD_PROFILE: undefined}, build).length);
   assert.deepEqual(await verifyProjectPublicKey(production, async (url, options) => {
     assert.equal(url.href, production.EXPO_PUBLIC_SUPABASE_URL + '/auth/v1/settings');
