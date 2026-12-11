@@ -36,9 +36,9 @@ export const WELCOME_AUTH_COPY = {
       'Smart Inbox: turn captured notes into suggestions you review before saving.',
       'Momentum: see a weekly review built from what you actually recorded.',
     ],
-    select: 'Select Premium',
+    select: 'Check Premium availability',
     free: 'Continue Free',
-    note: 'Nothing is purchased on this screen. If you select Premium, you’ll choose a plan and check out once your account is set up. Plans and prices are shown by the App Store or Google Play first.',
+    note: 'Nothing is purchased on this screen. New subscriptions are unavailable in this release. Continue Free to set up your household tools.',
   },
 
   accountChoice: {

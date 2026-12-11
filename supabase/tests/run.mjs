@@ -172,8 +172,8 @@ function envA() {
         scalar(dbName('env_a'), "select data_type || '/' || is_nullable || '/' || coalesce(column_default, 'none') from information_schema.columns where table_schema='public' and table_name='tasks' and column_name='payment_mechanism';") === 'text/YES/none'
         && /manual.*autopay/.test(scalar(dbName('env_a'), "select pg_get_constraintdef(oid) from pg_constraint where conname='tasks_payment_mechanism_check';")));
   check('ENV A: career_opportunities (F10) is owner-private: RLS on, owner-only SELECT/INSERT/UPDATE policies, no DELETE, anon/PUBLIC hold nothing',
-        scalar(dbName('env_a'), "select string_agg(cmd, ',' order by cmd) from pg_policies where schemaname='public' and tablename='career_opportunities';") === 'INSERT,SELECT,UPDATE'
-        && scalar(dbName('env_a'), "select count(*) from pg_policies where schemaname='public' and tablename='career_opportunities' and coalesce(qual, with_check) not like '%profile_id%';") === '0'
+        scalar(dbName('env_a'), "select string_agg(cmd, ',' order by cmd) from pg_policies where schemaname='public' and tablename='career_opportunities' and permissive='PERMISSIVE';") === 'INSERT,SELECT,UPDATE'
+        && scalar(dbName('env_a'), "select count(*) from pg_policies where schemaname='public' and tablename='career_opportunities' and permissive='PERMISSIVE' and coalesce(qual, with_check) not like '%profile_id%';") === '0'
         && scalar(dbName('env_a'), "select count(*) from information_schema.role_table_grants where table_schema='public' and table_name='career_opportunities' and ((privilege_type = 'DELETE' and grantee = 'authenticated') or grantee in ('anon','PUBLIC'));") === '0');
   check('ENV A: dependencies (F10) gained exactly the two opportunity endpoints, each with a same-owner foreign key to career_opportunities',
         scalar(dbName('env_a'), "select string_agg(column_name, ',' order by column_name) from information_schema.columns where table_schema='public' and table_name='dependencies' and column_name like '%opportunity%';") === 'from_opportunity_id,to_opportunity_id'
@@ -205,18 +205,16 @@ function envA() {
   check('ENV A: household_members gained NO client write grant (a child is written only through the function)',
         scalar(dbName('env_a'), "select count(*) from information_schema.role_table_grants where table_schema='public' and table_name='household_members' and grantee='authenticated' and privilege_type <> 'SELECT';") === '0'
         && scalar(dbName('env_a'), "select count(*) from information_schema.column_privileges where table_schema='public' and table_name='household_members' and grantee='authenticated' and privilege_type in ('INSERT','UPDATE');") === '0');
-  check('ENV A: household_members gained NO write policy (still exactly one policy, the SELECT one)',
-        scalar(dbName('env_a'), "select count(*) || '/' || string_agg(cmd, ',') from pg_policies where schemaname='public' and tablename='household_members';") === '1/SELECT');
+  check('ENV A: household_members has only one permissive policy, for SELECT',
+        scalar(dbName('env_a'), "select count(*) || '/' || string_agg(cmd, ',') from pg_policies where schemaname='public' and tablename='household_members' and permissive='PERMISSIVE';") === '1/SELECT');
   check('ENV A: tasks.duration_source is nullable text with no default (an unstated source is unknown)',
         scalar(dbName('env_a'), "select data_type || '/' || is_nullable || '/' || coalesce(column_default, 'none') from information_schema.columns where table_schema='public' and table_name='tasks' and column_name='duration_source';") === 'text/YES/none');
-  // 34 through F05, plus HK-FEATURE-10's career_opportunities, HK-FEATURE-11's two (rebuild_focuses, rebuild_focus_links) and
-  // HK-FEATURE-12's two (life_records, life_record_task_links) and HK-FEATURE-13's two (person_contexts, person_task_links).
-  check('ENV A: 41 application tables (34 + 1 HK-FEATURE-10 + 2 HK-FEATURE-11 + 2 HK-FEATURE-12 + 2 HK-FEATURE-13)', scalar(dbName('env_a'), "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r';") === '41');
+  check('ENV A: 68 application tables in the full release chain', scalar(dbName('env_a'), "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r';") === '68');
   check('ENV A: the additive F11 migration (Me / Rebuild) applies on top of all of them (fresh install)', true);
   check('ENV A: the two F11 tables are owner-private: RLS on, owner-only SELECT/INSERT/UPDATE policies, NO DELETE policy',
-        scalar(dbName('env_a'), "select string_agg(tablename || ':' || cmd, ',' order by tablename, cmd) from pg_policies where schemaname='public' and tablename in ('rebuild_focuses','rebuild_focus_links');")
+        scalar(dbName('env_a'), "select string_agg(tablename || ':' || cmd, ',' order by tablename, cmd) from pg_policies where schemaname='public' and tablename in ('rebuild_focuses','rebuild_focus_links') and permissive='PERMISSIVE';")
           === 'rebuild_focus_links:INSERT,rebuild_focus_links:SELECT,rebuild_focus_links:UPDATE,rebuild_focuses:INSERT,rebuild_focuses:SELECT,rebuild_focuses:UPDATE'
-        && scalar(dbName('env_a'), "select count(*) from pg_policies where schemaname='public' and tablename in ('rebuild_focuses','rebuild_focus_links') and coalesce(qual, with_check) not like '%profile_id%';") === '0');
+        && scalar(dbName('env_a'), "select count(*) from pg_policies where schemaname='public' and tablename in ('rebuild_focuses','rebuild_focus_links') and permissive='PERMISSIVE' and coalesce(qual, with_check) not like '%profile_id%';") === '0');
   check('ENV A: no client role holds DELETE on either F11 table, and anon/PUBLIC hold nothing',
         scalar(dbName('env_a'), "select count(*) from information_schema.role_table_grants where table_schema='public' and table_name in ('rebuild_focuses','rebuild_focus_links') and ((privilege_type = 'DELETE' and grantee = 'authenticated') or grantee in ('anon','PUBLIC'));") === '0');
   check('ENV A: public.sync_push is STILL SECURITY INVOKER after the F11 replacement',

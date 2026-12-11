@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { RELEASE_BRANCHES, checkProvenance, checkReleaseBackendTarget, readProvenance } from '../scripts/verify-release-identity.mjs';
+import { RELEASE_BRANCHES, checkProvenance, checkReleaseBackendTarget, checkSelectedBuildProfile, verifyProjectPublicKey, readProvenance } from '../scripts/verify-release-identity.mjs';
 const SHA='a'.repeat(40),OTHER='b'.repeat(40);
 const good={branch:RELEASE_BRANCHES[0],head:SHA,upstreamHead:SHA,remoteHead:SHA,trackedChanges:[]};
 test('release provenance requires full SHA and actual current remote, beyond the cached upstream',()=>{
@@ -45,16 +45,43 @@ test('missing/offline and local-only upstreams cannot prove a pushed remote SHA'
   }
 });
 test('store release preflight requires Production, client config, empty data and mandatory consent outside EAS too',()=>{
-  const env={EXPO_PUBLIC_HERKEYS_BACKEND:'production',EXPO_PUBLIC_SUPABASE_URL:'https://npykvnxnehlsdlbumzwk.supabase.co',EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'synthetic-public-key',EXPO_PUBLIC_HERKEYS_DATA_MODE:'empty',EXPO_PUBLIC_HERKEYS_V2_CONSENT_GATE:'true'};
+  const env={EXPO_PUBLIC_HERKEYS_BACKEND:'production',EXPO_PUBLIC_SUPABASE_URL:'https://npykvnxnehlsdlbumzwk.supabase.co',EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'synthetic-public-key',EXPO_PUBLIC_HERKEYS_DATA_MODE:'empty',EXPO_PUBLIC_HERKEYS_V2_CONSENT_GATE:'true',EXPO_PUBLIC_REVENUECAT_STORE:'native'};
   assert.deepEqual(checkReleaseBackendTarget(env),[]);
   for(const change of [
     {EXPO_PUBLIC_HERKEYS_BACKEND:'staging',EXPO_PUBLIC_SUPABASE_URL:'https://fhhudicklmpofuzkxeqe.supabase.co'},
     {EXPO_PUBLIC_SUPABASE_URL:'https://wrong.invalid'},
     {EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:''},
     {EXPO_PUBLIC_HERKEYS_DATA_MODE:'demo'},
+    {EXPO_PUBLIC_HK_AUTH_DIAG:'1'},
+    {EXPO_PUBLIC_DIAGNOSTIC_VALUE:'sb_secret_fixture'},
     {EXPO_PUBLIC_HERKEYS_V2_CONSENT_GATE:undefined},
   ])assert.ok(checkReleaseBackendTarget({...env,...change}).length);
   const source=readFileSync('scripts/verify-release-identity.mjs','utf8');
   assert.match(source,/if \(release\) \{\s*failures.push\(\.\.\.checkReleaseBackendTarget\(process.env\)\)/);
 });
 
+
+test('EAS hook pairs the selected profile with its selectors and checks the project key', async () => {
+  const { build } = JSON.parse(readFileSync('eas.json', 'utf8'));
+  const production = {
+    ...build.production.env, EAS_BUILD_PROFILE: 'production',
+    EXPO_PUBLIC_SUPABASE_URL: 'https://npykvnxnehlsdlbumzwk.supabase.co',
+    EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
+  };
+  const staging = {...production, ...build['store-sandbox'].env, EAS_BUILD_PROFILE: 'store-sandbox',
+    EXPO_PUBLIC_SUPABASE_URL: 'https://fhhudicklmpofuzkxeqe.supabase.co'};
+  assert.deepEqual(checkSelectedBuildProfile(production, build), []);
+  assert.deepEqual(checkSelectedBuildProfile(staging, build), []);
+  const mislabeled = {...staging, EAS_BUILD_PROFILE: 'production'};
+  assert.ok(checkSelectedBuildProfile(mislabeled, build).length);
+  assert.ok(checkSelectedBuildProfile(mislabeled, {...build, production: build['store-sandbox']}).length);
+  assert.ok(checkSelectedBuildProfile({...production, EAS_BUILD_PROFILE: undefined}, build).length);
+  assert.deepEqual(await verifyProjectPublicKey(production, async (url, options) => {
+    assert.equal(url.href, production.EXPO_PUBLIC_SUPABASE_URL + '/auth/v1/settings');
+    assert.equal(options.redirect, 'error');
+    assert.equal(options.headers.apikey, production.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+    return {ok:true};
+  }), []);
+  assert.ok((await verifyProjectPublicKey(production, async () => ({ok:false}))).length);
+  assert.ok((await verifyProjectPublicKey({...production, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_secret_fixture'}, async () => assert.fail('secret sent'))).length);
+});

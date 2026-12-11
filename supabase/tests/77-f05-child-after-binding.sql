@@ -397,8 +397,32 @@ SELECT CASE WHEN herkeys_test.error_of(format($q$SELECT public.sync_push('househ
               LIKE '22023%not a pushable entity table%'
             THEN 'PASS' ELSE 'FAIL' END || ' | 10b. households is still not a pushable table';
 COMMIT;
-SELECT CASE WHEN (SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND tablename = 'household_members') = 1
-            THEN 'PASS' ELSE 'FAIL' END || ' | 10c. household_members still has exactly one policy (SELECT); no write policy was added';
+SELECT CASE WHEN (SELECT string_agg(cmd, ',') FROM pg_policies WHERE schemaname = 'public' AND tablename = 'household_members' AND permissive = 'PERMISSIVE') = 'SELECT'
+            THEN 'PASS' ELSE 'FAIL' END || ' | 10c. household_members still has exactly one permissive policy (SELECT)';
 SELECT CASE WHEN NOT has_function_privilege('anon', 'private.push_household_child(uuid, jsonb)', 'EXECUTE')
              AND has_function_privilege('authenticated', 'private.push_household_child(uuid, jsonb)', 'EXECUTE')
             THEN 'PASS' ELSE 'FAIL' END || ' | 10d. the new function is executable by authenticated and NOT by anon';
+
+-- All four lifecycle-guarded entry points must distinguish a missing session
+-- from a real account awaiting deletion before validating RPC arguments.
+BEGIN;
+CREATE TEMP TABLE rpc_cases (name text, statement text) ON COMMIT DROP;
+INSERT INTO rpc_cases VALUES
+  ('bootstrap_account', 'SELECT public.bootstrap_account(NULL,NULL,NULL)'),
+  ('claim_local_household', 'SELECT public.claim_local_household(NULL,NULL,NULL,NULL)'),
+  ('sync_push', 'SELECT public.sync_push(NULL,NULL,NULL)'),
+  ('sync_pull', 'SELECT public.sync_pull(NULL,NULL)');
+GRANT SELECT ON rpc_cases TO authenticated;
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claims = '{}';
+SELECT CASE WHEN split_part(herkeys_test.error_of(statement), ' ', 1) = '28000'
+            THEN 'PASS' ELSE 'FAIL' END || ' | subjectless caller denied with 28000 by ' || name FROM rpc_cases;
+
+RESET ROLE;
+INSERT INTO public.account_deletion_requests (account_id, status, receipt_hash, requested_at, grace_period_ends_at)
+VALUES (:'pa', 'deactivated', repeat('f', 43), now(), now() + interval '30 days');
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claims = '{"sub":"f5000000-0000-4000-8000-00000000000a"}';
+SELECT CASE WHEN herkeys_test.error_of(statement) = '42501 account_deactivated'
+            THEN 'PASS' ELSE 'FAIL' END || ' | deactivated caller denied with 42501 by ' || name FROM rpc_cases;
+ROLLBACK;

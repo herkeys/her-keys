@@ -290,8 +290,8 @@ SELECT CASE WHEN NOT has_table_privilege('authenticated', 'public.life_records',
             THEN 'PASS' ELSE 'FAIL' END || ' | F12 privileges: the client holds only the verbs and columns it uses';
 SELECT CASE WHEN (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.life_records'::regclass)
              AND (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.life_record_task_links'::regclass)
-             AND (SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND tablename = 'life_records') = 3
-             AND (SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND tablename = 'life_record_task_links') = 2
+             AND (SELECT string_agg(cmd, ',' ORDER BY cmd) FROM pg_policies WHERE schemaname = 'public' AND tablename = 'life_records' AND permissive = 'PERMISSIVE') = 'INSERT,SELECT,UPDATE'
+             AND (SELECT string_agg(cmd, ',' ORDER BY cmd) FROM pg_policies WHERE schemaname = 'public' AND tablename = 'life_record_task_links' AND permissive = 'PERMISSIVE') = 'INSERT,SELECT'
              AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename IN ('life_records', 'life_record_task_links') AND cmd = 'DELETE')
             THEN 'PASS' ELSE 'FAIL' END || ' | F12 RLS: enabled on both tables; select/insert/update on records, select/insert on links, no delete policy';
 SELECT CASE WHEN (SELECT NOT prosecdef FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'private' AND p.proname = 'guard_life_record_task_link')

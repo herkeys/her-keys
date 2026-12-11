@@ -4,6 +4,7 @@
 //
 //   node scripts/verify-release-identity.mjs             identity only (CI gate, EAS build hook)
 //   node scripts/verify-release-identity.mjs --release   identity + branch / clean tree / pushed HEAD (before `eas build`)
+import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -66,7 +67,50 @@ export function checkBackendTarget(env) {
 export function checkReleaseBackendTarget(env) {
   const failures = checkBackendTarget(env);
   if (env.EXPO_PUBLIC_HERKEYS_BACKEND !== 'production') failures.push('release backend: a store release requires the Production backend');
+  if (env.EXPO_PUBLIC_REVENUECAT_STORE !== 'native') failures.push('release store: native billing configuration is required');
+  for (const [name, value] of Object.entries(env)) {
+    if (!name.startsWith('EXPO_PUBLIC_') || !value) continue;
+    if (/SERVICE_ROLE|SECRET|PRIVATE_KEY|HK_AUTH_DIAG|LIFE_INTELLIGENCE|DEVELOPER_LAB/.test(name) ||
+        /^(?:sb_secret_|-----BEGIN .*PRIVATE KEY-----)/.test(value)) {
+      failures.push('release environment: unexpected server-only or diagnostic public variable');
+      break;
+    }
+  }
   return failures;
+}
+
+/** EAS supplies this profile independently of the EXPO_PUBLIC selectors. */
+export function checkSelectedBuildProfile(env, profiles) {
+  const name = env.EAS_BUILD_PROFILE;
+  const profile = Object.hasOwn(profiles, name ?? '') ? profiles[name] : null;
+  if (!profile) return ['build profile: EAS must report a known build profile'];
+  const failures = name === 'production' ? checkReleaseBackendTarget(env) : checkBackendTarget(env);
+  for (const [field, expected] of Object.entries(profile.env ?? {})) {
+    if (env[field] !== expected) failures.push(`build profile: ${field} differs from the selected profile`);
+  }
+  return failures;
+}
+
+export async function verifyProjectPublicKey(env, request = fetch) {
+  const key = env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  const ref = new URL(env.EXPO_PUBLIC_SUPABASE_URL).hostname.split('.')[0];
+  if (!key?.startsWith('sb_publishable_')) {
+    try {
+      const claims = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString('utf8'));
+      if (claims.role !== 'anon' || claims.ref !== ref) return ['backend: the key is not client-safe for this project'];
+    } catch {
+      return ['backend: the key is not a publishable or legacy anon key'];
+    }
+  }
+  try {
+    const response = await request(new URL('/auth/v1/settings', env.EXPO_PUBLIC_SUPABASE_URL), {
+      headers: { apikey: key }, redirect: 'error', signal: AbortSignal.timeout(10000),
+    });
+    if (response.ok) return [];
+  } catch {
+    // Fail closed and keep credentials and request errors out of the build log.
+  }
+  return ['backend: the intended project did not verify the public key'];
 }
 
 export function checkProvenance({ branch, trackedChanges, head, upstreamHead, remoteHead }) {
@@ -117,12 +161,17 @@ export function readProvenance(run = git) {
   };
 }
 
-function main() {
+async function main() {
   const release = process.argv.includes('--release');
   const config = resolveExpoConfig();
   const failures = checkIdentity(config);
-  if (process.env.EAS_BUILD === 'true') failures.push(...checkBackendTarget(process.env));
+  const onEas = process.env.EAS_BUILD === 'true';
+  if (onEas) {
+    const { build } = JSON.parse(readFileSync(join(ROOT, 'eas.json'), 'utf8'));
+    failures.push(...checkSelectedBuildProfile(process.env, build));
+  }
   const report = {
+    ...(onEas ? { EAS_BUILD_PROFILE: process.env.EAS_BUILD_PROFILE } : {}),
     ANDROID_APPLICATION_ID: config?.android?.package,
     IOS_BUNDLE_IDENTIFIER: config?.ios?.bundleIdentifier,
     EAS_PROJECT_ID: config?.extra?.eas?.projectId,
@@ -138,6 +187,7 @@ function main() {
     report.SOURCE_SHA = provenance.head;
     report.REMOTE_SOURCE_SHA = provenance.remoteHead;
   }
+  if ((release || onEas) && failures.length === 0) failures.push(...await verifyProjectPublicKey(process.env));
   for (const [key, value] of Object.entries(report)) console.log(`${key}=${value}`);
   if (failures.length > 0) {
     console.error(`\nRELEASE_IDENTITY=FAIL\n${failures.map((failure) => `  - ${failure}`).join('\n')}`);
@@ -147,4 +197,4 @@ function main() {
   console.log('RELEASE_IDENTITY=PASS');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

@@ -107,6 +107,7 @@ describe('post-certification migration governance', () => {
       ['ACCOUNT_DELETION_RECOVERY_DELIVERY', '20261114020529_account_deletion_recovery_delivery.sql'],
       ['SERVER_TABLE_RLS_DENIALS', '20261118040247_explicit_server_table_denials.sql'],
       ['PREMIUM_DEACTIVATED_DENIAL', '20261118042005_premium_deactivated_denial.sql'],
+      ['SYNC_SUBJECT_AUTHORIZATION', '20261210000000_sync_subject_authorization.sql'],
     ]);
     const sql = lf(POST_CERT_CHAIN[0].file);
     const executable = sql.replace(/--.*$/gm, '');
