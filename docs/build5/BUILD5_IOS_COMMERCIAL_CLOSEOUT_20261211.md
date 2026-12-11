@@ -11,7 +11,8 @@ December 11, 2026 · HK-IOS-B5-COMMERCIAL-CLOSEOUT
 | Certified baseline and verified remote integration tip at start | `41e9b8164cb4f2213f92c6a0d559ac6f8dfaa1b5` (PR #75) |
 | Exact tested application source | `a7c29529dac39d087e638e0fec0d5492a7f3d8c4` |
 | Closeout branch | `repair/build5-ios-commercial-closeout` |
-| Evidence commit | This document is a documentation-only child of the tested application source. The draft PR identifies its review head. |
+| Corrected source and fixture candidate | `e84df8ff5655c286b911cf118af1ea9478baff8a` |
+| Final review head | The documentation-only child of the corrected candidate, on [draft PR #76](https://github.com/herkeys/her-keys/pull/76). |
 
 ## B. Commercial correction register
 
@@ -50,6 +51,18 @@ Windows, Node 24.14.0, freshly installed locked dependencies using `npm ci --off
 In `welcomeAuthShell.test.mjs`, the old release prohibition is replaced by account-first and conditional-offer assertions plus exact action labels and AI-consent text. The existing no-price/no-purchase assertions remain and now also reject month/day trial promises. In `v2up.premiumHomeFreeCopy.test.mjs`, the old launch wording expectation is replaced by the neutral availability statement and its absence when released.
 
 Inherited only at PR #75: 5,776 application tests, 1,728 scratch-database checks, Expo Doctor 21/21, exact-commit CI and Production RLS 68/68. The December 10 Build 4 audit and Build 5 prebuild certification carry the previous Meals, affirmative consent, router decoder, iOS privacy, iPad and Production configuration dispositions. The targeted iOS suite retested pertinent source guards. The correction changes strings and tests only. There was no shared Android behavior or billing configuration change. Android physical verification **NOT TESTED**.
+
+### Final CI correction
+
+[Run 48813287700](https://github.com/herkeys/her-keys/actions/runs/48813287700) reported 5,773 passing tests and three failures. The no-provider, explicit-Light, and manual-Light-on-Dark comparisons all read the same `welcome/premium` entry in `tests/design-system/fixtures/light-baseline.json`. The first mismatch was the old description at `$.children.0.children.2.children.3.children.0`. The fixture also retained three old benefit strings, the button label and accessibility label, and the old disclosure.
+
+The fixture correction replaced only those seven string values with the approved onboarding copy. A structural comparison against the previous JSON confirmed exactly seven differences under that entry. The test code, layout, styles and appearance checks stayed intact. Related fixtures contained no remaining instance of the obsolete copy.
+
+- **PASS**, 6/6 directly affected checks via `node --import ./tests/support/register-ts.mjs --import ./tests/support/register-jsx.mjs --test tests/design-system/lightRegression.test.mjs`.
+- **PASS**, 306/306 design-system checks with the same loader options and `--test "tests/design-system/**/*.test.mjs"`.
+- **PASS**, 5,776/5,776 application tests and Expo Doctor 21/21 in the source-only GitHub workflow dispatched on exact fixture commit `e84df8ff5655c286b911cf118af1ea9478baff8a`. [Run 48818378816](https://github.com/herkeys/her-keys/actions/runs/48818378816)
+
+EAS build authorization remains withheld.
 
 ## E. iOS release handoff
 
