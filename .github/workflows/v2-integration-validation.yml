@@ -134,6 +134,24 @@ jobs:
         if: ${{ !cancelled() }}
         run: npx expo config --type introspect > /dev/null
 
+      - name: Generate and check the iOS privacy configuration
+        if: github.ref_name == 'repair/build5-native-compliance-closeout' || github.head_ref == 'repair/build5-native-compliance-closeout'
+        run: |
+          npx expo prebuild --platform ios --no-install
+          grep -Fx "  pod 'SDWebImage', '5.21.1'" ios/Podfile
+          grep -Fx "  pod 'SDWebImageWebPCoder', '0.14.6'" ios/Podfile
+          python3 - <<'PY'
+          import json
+          import plistlib
+          from pathlib import Path
+
+          expected = json.loads(Path("app.json").read_text())["expo"]["ios"]["privacyManifests"]
+          with Path("ios/HerKeys/PrivacyInfo.xcprivacy").open("rb") as source:
+              actual = plistlib.load(source)
+          for key in expected:
+              assert actual[key] == expected[key], key
+          PY
+
       - name: Evidence boundary
         if: ${{ !cancelled() }}
         run: echo "Repository validation only. Live Her Keys Staging RLS, auth, provider calls, native behavior and migrations require separate certification; nothing was deployed."

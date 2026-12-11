@@ -240,6 +240,16 @@ const LATER_FEATURES = [
     ],
   },
   {
+    id: 'Build 5 native compliance correction',
+    branch: null,
+    owned: [], migrations: [], schemas: [], rootCollections: [], syncKinds: [],
+    shared: [
+      ['scripts/verify-ios-ipa.py', 'Verify the signed iOS artifact, SDK privacy resources and compiled production configuration'],
+      ['scripts/with-ios-image-pod-versions.cjs', 'Pin the CocoaPods source versions that replace Expo precompiled iOS image dependencies'],
+      ['tests/ios/verify_ios_ipa_test.py', 'Exercise rejection of missing SDK privacy manifests and an incorrect compiled backend'],
+    ],
+  },
+  {
     id: 'Build 5 sync authorization closeout',
     branch: null,
     owned: [/^supabase\/migrations\/20261210000000_sync_subject_authorization\.sql$/],
