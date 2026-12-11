@@ -14,6 +14,7 @@ on:
       - codex/v2-engineering-20261113
       - integration/build2a-candidate
       - release/build5-ios-20261210
+      - repair/build5-native-compliance-closeout
       # V2 autonomous upgrade source candidate (Today, Talk It Out, Premium, Onboarding, Native UX): the same gate on its exact pushed SHA. Validation only; no build or deploy. Remove with the branch.
       - integration/v2-autonomous-upgrade-20261112
       # V2 application activation and integration (Claude, parallel to Codex RevenueCat): the same gate on its exact pushed SHA. Validation only; no build or deploy. Remove with the branch.
@@ -113,6 +114,9 @@ jobs:
 
       - name: Full application test suite
         run: npm test
+
+      - name: Signed iOS artifact gate regression tests
+        run: python3 -B tests/ios/verify_ios_ipa_test.py
 
       - name: Expo install compatibility
         if: ${{ !cancelled() }}

@@ -61,8 +61,19 @@ describe('iOS privacy manifest (PRIV-01)', () => {
     }
   });
 
-  test('only required-reason API declarations change: no tracking, tracking domains or collected-data claims are introduced', () => {
-    assert.deepEqual(Object.keys(declared), ['NSPrivacyAccessedAPITypes']);
+  test('declares the reviewed data categories for linked app functionality without tracking', () => {
+    assert.equal(declared.NSPrivacyTracking, false);
+    assert.equal(declared.NSPrivacyTrackingDomains, undefined);
+    assert.deepEqual(
+      declared.NSPrivacyCollectedDataTypes.map((entry) => entry.NSPrivacyCollectedDataType),
+      ['Name', 'EmailAddress', 'UserID', 'OtherUserContent', 'OtherFinancialInfo', 'PurchaseHistory',
+        'CoarseLocation', 'CustomerSupport', 'OtherDataTypes'].map((type) => `NSPrivacyCollectedDataType${type}`),
+    );
+    for (const entry of declared.NSPrivacyCollectedDataTypes) {
+      assert.equal(entry.NSPrivacyCollectedDataTypeLinked, true);
+      assert.equal(entry.NSPrivacyCollectedDataTypeTracking, false);
+      assert.deepEqual(entry.NSPrivacyCollectedDataTypePurposes, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']);
+    }
     for (const entry of declared.NSPrivacyAccessedAPITypes) {
       assert.match(entry.NSPrivacyAccessedAPIType, /^NSPrivacyAccessedAPICategory[A-Za-z]+$/);
       for (const reason of entry.NSPrivacyAccessedAPITypeReasons) assert.match(reason, /^[0-9A-F]{4}\.\d$/);
@@ -87,6 +98,7 @@ describe('iOS privacy manifest (PRIV-01)', () => {
     const written = mergePrivacyInfo({}, declared);
     assert.equal(written.NSPrivacyTracking, false);
     assert.deepEqual(written.NSPrivacyTrackingDomains, []);
+    assert.deepEqual(written.NSPrivacyCollectedDataTypes, declared.NSPrivacyCollectedDataTypes);
     assert.deepEqual(reasonsByType(written), { [DISK_SPACE]: ['85F4.1', 'E174.1'], [FILE_TIMESTAMP]: ['0A2A.1', '3B52.1'] });
   });
 
