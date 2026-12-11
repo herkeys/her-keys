@@ -14,6 +14,7 @@ on:
       - codex/v2-engineering-20261113
       - integration/build2a-candidate
       - release/build5-ios-20261210
+      - repair/build5-native-compliance-closeout
       # V2 autonomous upgrade source candidate (Today, Talk It Out, Premium, Onboarding, Native UX): the same gate on its exact pushed SHA. Validation only; no build or deploy. Remove with the branch.
       - integration/v2-autonomous-upgrade-20261112
       # V2 application activation and integration (Claude, parallel to Codex RevenueCat): the same gate on its exact pushed SHA. Validation only; no build or deploy. Remove with the branch.
@@ -114,6 +115,9 @@ jobs:
       - name: Full application test suite
         run: npm test
 
+      - name: Signed iOS artifact gate regression tests
+        run: python3 -B tests/ios/verify_ios_ipa_test.py
+
       - name: Expo install compatibility
         if: ${{ !cancelled() }}
         run: npx expo install --check
@@ -129,6 +133,24 @@ jobs:
       - name: Resolved Expo native config
         if: ${{ !cancelled() }}
         run: npx expo config --type introspect > /dev/null
+
+      - name: Generate and check the iOS privacy configuration
+        if: github.ref_name == 'repair/build5-native-compliance-closeout' || github.head_ref == 'repair/build5-native-compliance-closeout'
+        run: |
+          npx expo prebuild --platform ios --no-install
+          grep -Fx "  pod 'SDWebImage', '5.21.1'" ios/Podfile
+          grep -Fx "  pod 'SDWebImageWebPCoder', '0.14.6'" ios/Podfile
+          python3 - <<'PY'
+          import json
+          import plistlib
+          from pathlib import Path
+
+          expected = json.loads(Path("app.json").read_text())["expo"]["ios"]["privacyManifests"]
+          with Path("ios/HerKeys/PrivacyInfo.xcprivacy").open("rb") as source:
+              actual = plistlib.load(source)
+          for key in expected:
+              assert actual[key] == expected[key], key
+          PY
 
       - name: Evidence boundary
         if: ${{ !cancelled() }}

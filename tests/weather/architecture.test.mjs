@@ -181,7 +181,7 @@ describe('the app.json permission intent', () => {
     assert.equal(options.locationAlwaysPermission, false);
     assert.equal(
       options.motionUsagePermission,
-      'Her Keys may use motion activity to support location-aware features while you are using the app.',
+      'Her Keys includes a location component with motion activity support. Local weather uses approximate location only.',
     );
   });
 

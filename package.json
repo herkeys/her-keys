@@ -60,5 +60,12 @@
       "decode-uri-component": "0.5.1"
     }
   },
+  "expo": {
+    "autolinking": {
+      "ios": {
+        "buildFromSource": ["expo-file-system", "expo-image-manipulator"]
+      }
+    }
+  },
   "private": true
 }
