@@ -30,15 +30,15 @@ export const WELCOME_AUTH_COPY = {
    */
   premium: {
     title: 'A little more room for you.',
-    lede: 'Premium is being prepared to help with the work of keeping your week together. Explore the tools without making a purchase here.',
+    lede: 'Make more room for what matters with intelligent tools designed to help you manage your responsibilities and keep your week together.',
     benefits: [
-      'Daily Load: review tight days and approve a change you can undo.',
-      'Smart Inbox: turn captured notes into suggestions you review before saving.',
-      'Momentum: see a weekly review built from what you actually recorded.',
+      'Daily Load: Review tight days and approve changes you can undo.',
+      'Smart Inbox: Turn captured notes into suggestions you review before saving, with AI consent.',
+      'Momentum: See weekly reviews based on what you actually recorded.',
     ],
-    select: 'Check Premium availability',
+    select: 'Explore Premium',
     free: 'Continue Free',
-    note: 'Nothing is purchased on this screen. New subscriptions are unavailable in this release. Continue Free to set up your household tools.',
+    note: 'Nothing is purchased on this screen. Discover your Premium membership options after setting up your account. Introductory offers are subject to eligibility.',
   },
 
   accountChoice: {

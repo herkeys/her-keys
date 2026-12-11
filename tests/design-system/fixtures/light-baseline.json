@@ -5399,7 +5399,7 @@
          }
         },
         "children": [
-         "Premium is being prepared to help with the work of keeping your week together. Explore the tools without making a purchase here."
+         "Make more room for what matters with intelligent tools designed to help you manage your responsibilities and keep your week together."
         ]
        },
        {
@@ -5485,7 +5485,7 @@
                }
               },
               "children": [
-               "review tight days and approve a change you can undo."
+               "Review tight days and approve changes you can undo."
               ]
              }
             ]
@@ -5566,7 +5566,7 @@
                }
               },
               "children": [
-               "turn captured notes into suggestions you review before saving."
+               "Turn captured notes into suggestions you review before saving, with AI consent."
               ]
              }
             ]
@@ -5647,7 +5647,7 @@
                }
               },
               "children": [
-               "see a weekly review built from what you actually recorded."
+               "See weekly reviews based on what you actually recorded."
               ]
              }
             ]
@@ -5672,7 +5672,7 @@
         "type": "Pressable",
         "props": {
          "accessibilityRole": "button",
-         "accessibilityLabel": "Check Premium availability",
+         "accessibilityLabel": "Explore Premium",
          "accessibilityState": {
           "disabled": false
          },
@@ -5722,7 +5722,7 @@
            }
           },
           "children": [
-           "Check Premium availability"
+           "Explore Premium"
           ]
          }
         ]
@@ -5776,7 +5776,7 @@
          }
         },
         "children": [
-         "Nothing is purchased on this screen. New subscriptions are unavailable in this release. Continue Free to set up your household tools."
+         "Nothing is purchased on this screen. Discover your Premium membership options after setting up your account. Introductory offers are subject to eligibility."
         ]
        }
       ]

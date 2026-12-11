@@ -1,6 +1,6 @@
 /**
  * V2UP workstream C: the Free plan card on the Premium home describes what Premium IS once the server has released all three tools,
- * says where Restore purchases is (for a reinstall or a new phone), and keeps the old "being prepared" wording until then.
+ * says where Restore purchases is (for a reinstall or a new phone), and shows a neutral availability prompt until then.
  * Pure copy tests plus a source guard; fixtures only, no price, no store.
  */
 import assert from 'node:assert/strict';
@@ -15,9 +15,9 @@ const all = PREMIUM_CAPABILITY_KEYS.map((k) => entry(k));
 const words = (copy) => [copy.status, copy.title, copy.body, copy.primary?.label, copy.manage?.label].filter(Boolean).join('\n');
 
 describe('Free plan card', () => {
-  test('before the server releases all three tools it still says they are being prepared (unchanged)', () => {
+  test('when all three tools are not confirmed the copy prompts users to check availability', () => {
     const copy = premiumHomeCopyFor({ kind: 'free' });
-    assert.match(copy.body, /being prepared/);
+    assert.match(copy.body, /availability can vary/i);
     assert.deepEqual(premiumHomeCopyFor({ kind: 'free' }, undefined, false), copy);
     assert.equal(premiumLaunchState(all.slice(0, 2)).ready, false);
   });
@@ -25,7 +25,7 @@ describe('Free plan card', () => {
   test('once released it names the three real tools, says nothing happens without approval, and says Free is untouched', () => {
     assert.equal(premiumLaunchState(all).ready, true);
     const copy = premiumHomeCopyFor({ kind: 'free' }, undefined, true);
-    assert.doesNotMatch(copy.body, /being prepared/);
+    assert.doesNotMatch(copy.body, /availability can vary/i);
     for (const key of PREMIUM_CAPABILITY_KEYS) {
       const name = CAPABILITY_TEXT[key].name;
       assert.ok(copy.body.toLowerCase().includes(name.toLowerCase()), `names ${name}`);
