@@ -41,7 +41,7 @@ const through = (endsOn: string | null, format: DateFormatter, lead: string, fal
 
 /**
  * `released` is the SERVER manifest's word that all three tools are switched on for this account (`premiumLaunchState(...).ready`).
- * It only changes how the Free plan is DESCRIBED: until then the home says the tools are being prepared; once they are released it says
+ * It only changes how the Free plan is DESCRIBED: when availability is unconfirmed the home gives a status prompt; otherwise it says
  * plainly what they are. It never offers, grants or prices anything.
  */
 export function premiumHomeCopyFor(state: PremiumHomeState, format: DateFormatter = defaultFormatDate, released = false): PremiumHomeCopy {
@@ -56,7 +56,7 @@ export function premiumHomeCopyFor(state: PremiumHomeState, format: DateFormatte
         title: 'You’re on the Free plan',
         body: released
           ? `${PREMIUM} adds three tools that do more of the work for you: ${releasedToolNames()}. Nothing is saved or changed without your approval. ${FREE_UNTOUCHED} ${RESTORE_HINT}`
-          : `${PREMIUM} is being prepared to add three tools that do more of the work for you. Check availability below. ${FREE_UNTOUCHED}`,
+          : `${PREMIUM} availability can vary. Check availability below. ${FREE_UNTOUCHED}`,
         tone: 'info',
         primary: { action: 'upgrade', label: `See ${PREMIUM}` },
         manage: null,
