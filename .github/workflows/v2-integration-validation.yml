@@ -15,6 +15,7 @@ on:
       - integration/build2a-candidate
       - release/build5-ios-20261210
       - repair/build5-native-compliance-closeout
+      - repair/build6-final-privacy-manifest
       # V2 autonomous upgrade source candidate (Today, Talk It Out, Premium, Onboarding, Native UX): the same gate on its exact pushed SHA. Validation only; no build or deploy. Remove with the branch.
       - integration/v2-autonomous-upgrade-20261112
       # V2 application activation and integration (Claude, parallel to Codex RevenueCat): the same gate on its exact pushed SHA. Validation only; no build or deploy. Remove with the branch.
@@ -135,7 +136,11 @@ jobs:
         run: npx expo config --type introspect > /dev/null
 
       - name: Generate and check the iOS privacy configuration
-        if: github.ref_name == 'repair/build5-native-compliance-closeout' || github.head_ref == 'repair/build5-native-compliance-closeout'
+        if: >-
+          github.ref_name == 'repair/build5-native-compliance-closeout' ||
+          github.head_ref == 'repair/build5-native-compliance-closeout' ||
+          github.ref_name == 'repair/build6-final-privacy-manifest' ||
+          github.head_ref == 'repair/build6-final-privacy-manifest'
         run: |
           npx expo prebuild --platform ios --no-install
           grep -Fx "  pod 'SDWebImage', '5.21.1'" ios/Podfile
@@ -150,6 +155,8 @@ jobs:
               actual = plistlib.load(source)
           for key in expected:
               assert actual[key] == expected[key], key
+          assert not actual.get("NSPrivacyTrackingDomains")
+          print(f"Verified {len(actual['NSPrivacyCollectedDataTypes'])} collected-data declarations in the generated iOS manifest")
           PY
 
       - name: Evidence boundary
