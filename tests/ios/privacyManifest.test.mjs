@@ -61,18 +61,26 @@ describe('iOS privacy manifest (PRIV-01)', () => {
     }
   });
 
-  test('declares the reviewed data categories for linked app functionality without tracking', () => {
+  test('declares all 12 reviewed categories with their approved purposes and no tracking', () => {
     assert.equal(declared.NSPrivacyTracking, false);
     assert.equal(declared.NSPrivacyTrackingDomains, undefined);
+    const categories = declared.NSPrivacyCollectedDataTypes.map((entry) => entry.NSPrivacyCollectedDataType);
+    assert.equal(categories.length, 12);
+    assert.equal(new Set(categories).size, categories.length, 'each data category appears once');
     assert.deepEqual(
-      declared.NSPrivacyCollectedDataTypes.map((entry) => entry.NSPrivacyCollectedDataType),
-      ['Name', 'EmailAddress', 'UserID', 'OtherUserContent', 'OtherFinancialInfo', 'PurchaseHistory',
-        'CoarseLocation', 'CustomerSupport', 'OtherDataTypes'].map((type) => `NSPrivacyCollectedDataType${type}`),
+      categories,
+      ['Name', 'EmailAddress', 'UserID', 'DeviceID', 'OtherUserContent', 'OtherFinancialInfo', 'PurchaseHistory',
+        'CoarseLocation', 'CustomerSupport', 'PerformanceData', 'OtherDiagnosticData', 'OtherDataTypes']
+        .map((type) => `NSPrivacyCollectedDataType${type}`),
     );
     for (const entry of declared.NSPrivacyCollectedDataTypes) {
       assert.equal(entry.NSPrivacyCollectedDataTypeLinked, true);
       assert.equal(entry.NSPrivacyCollectedDataTypeTracking, false);
-      assert.deepEqual(entry.NSPrivacyCollectedDataTypePurposes, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']);
+      const expectedPurposes = ['NSPrivacyCollectedDataTypePurposeAppFunctionality'];
+      if (entry.NSPrivacyCollectedDataType === 'NSPrivacyCollectedDataTypeOtherUserContent') {
+        expectedPurposes.push('NSPrivacyCollectedDataTypePurposeProductPersonalization');
+      }
+      assert.deepEqual(entry.NSPrivacyCollectedDataTypePurposes, expectedPurposes);
     }
     for (const entry of declared.NSPrivacyAccessedAPITypes) {
       assert.match(entry.NSPrivacyAccessedAPIType, /^NSPrivacyAccessedAPICategory[A-Za-z]+$/);
